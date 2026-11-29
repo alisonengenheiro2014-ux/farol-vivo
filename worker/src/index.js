@@ -50,7 +50,8 @@ function fail(req, status, code, message) { return json(req, { error: { code, me
 async function readAccount(env, req) {
   const auth = req.headers.get("Authorization") || "";
   const code = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!code) return null;
+  /* Modo teste aberto: OPEN_ACCESS = "true" deixa usar a IA sem código, com limite por dia (OPEN_DAILY_LIMIT). */
+  if (!code) return env.OPEN_ACCESS === "true" ? { code: "", plan: "owner", credits: null, owner: false, open: true } : null;
   if (env.OWNER_CODE && code === env.OWNER_CODE) return { code, plan: "owner", credits: null, owner: true };
   if (!env.LICENSES) return null;
   const rec = await env.LICENSES.get("code:" + code, "json");
@@ -59,6 +60,7 @@ async function readAccount(env, req) {
 }
 function publicAccount(a) {
   const p = PLANS[a.plan] || PLANS.pro;
+  if (a.open) return { plan: "test", planName: "Teste aberto", credits: "liberado (teste)", hd: true, logo: true, owner: false, open: true };
   return { plan: a.plan, planName: p.name, credits: a.owner ? "ilimitado" : a.credits, hd: p.hd, logo: p.logo, owner: !!a.owner };
 }
 
@@ -118,13 +120,26 @@ async function detect(req, env, account) {
   return json(req, { result, account: publicAccount(account) });
 }
 
+/* limite diário do modo teste aberto (protege o saldo da OpenAI) */
+const memCount = new Map();
+async function openAllowed(env) {
+  const limit = Math.max(0, parseInt(env.OPEN_DAILY_LIMIT || "30", 10));
+  const key = "open:" + new Date().toISOString().slice(0, 10);
+  let n = env.LICENSES ? parseInt((await env.LICENSES.get(key)) || "0", 10) : (memCount.get(key) || 0);
+  if (n >= limit) return false;
+  n += 1;
+  if (env.LICENSES) await env.LICENSES.put(key, String(n), { expirationTtl: 172800 }); else memCount.set(key, n);
+  return true;
+}
+
 async function lit(req, env, account) {
-  if (!account.owner && !(account.credits > 0)) return fail(req, 402, "no_credits", "Sem créditos. Compre mais créditos para gerar com IA.");
+  if (account.open && !(await openAllowed(env))) return fail(req, 429, "open_limit", "Limite diário do modo teste atingido. Tente amanhã.");
+  if (!account.owner && !account.open && !(account.credits > 0)) return fail(req, 402, "no_credits", "Sem créditos. Compre mais créditos para gerar com IA.");
   const body = await req.json().catch(() => ({}));
   let blob;
   try { blob = dataUrlToBlob(body.image); } catch (e) { return fail(req, 400, "bad_image", e.message); }
   const plan = PLANS[account.plan] || PLANS.pro;
-  const quality = account.owner && ["low", "medium", "high"].includes(body.quality) ? body.quality : plan.quality;
+  const quality = (account.owner || account.open) && ["low", "medium", "high"].includes(body.quality) ? body.quality : plan.quality;
   const fd = new FormData();
   fd.append("model", env.IMAGE_MODEL || "gpt-image-2");
   fd.append("image", blob, "carro.png");
@@ -137,7 +152,7 @@ async function lit(req, env, account) {
   const j = await resp.json();
   const b64 = j.data && j.data[0] && j.data[0].b64_json;
   if (!b64) return fail(req, 502, "no_image", "A IA não devolveu imagem.");
-  if (!account.owner) {
+  if (!account.owner && !account.open) {
     /* só desconta depois que a imagem veio */
     const rec = await env.LICENSES.get("code:" + account.code, "json");
     rec.credits = Math.max(0, (rec.credits || 0) - 1);

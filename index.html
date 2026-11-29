@@ -802,10 +802,11 @@ let account = null;
 try { Object.assign(AI, JSON.parse(localStorage.getItem("fv_ai") || "{}")); } catch (e) {}
 function saveAI(){ try { localStorage.setItem("fv_ai", JSON.stringify(AI)); } catch (e) {} }
 const apiBase = () => (AI.server || API_DEFAULT).trim().replace(/\/+$/, "");
-const serverMode = () => !!(AI.code && apiBase());
+/* Com servidor configurado, a IA funciona mesmo sem código (modo teste aberto do servidor). */
+const serverMode = () => !!apiBase() && !AI.key;
 function aiReady(){ return serverMode() || !!AI.key; }
 async function api(path, body){
-  const resp = await fetch(apiBase() + path, {method: body ? "POST" : "GET", headers: {"Content-Type":"application/json", "Authorization":"Bearer " + AI.code}, body: body ? JSON.stringify(body) : undefined});
+  const resp = await fetch(apiBase() + path, {method: body ? "POST" : "GET", headers: Object.assign({"Content-Type":"application/json"}, AI.code ? {"Authorization":"Bearer " + AI.code} : {}), body: body ? JSON.stringify(body) : undefined});
   const j = await resp.json().catch(() => ({}));
   if (!resp.ok) throw {code: (j.error && j.error.code) || ("http_" + resp.status), message: (j.error && j.error.message) || ("Servidor respondeu " + resp.status)};
   if (j.account) setAccount(j.account);
@@ -818,8 +819,8 @@ function setAccount(a){
   $("ownerBox").hidden = !(a && a.owner);
   refreshAIUI();
 }
-function needKey(){ if (aiReady()) return false; setTip("Para usar a IA, digite seu código de acesso em “Acesso à IA”, no fim da página.", 6000); const k = document.getElementById("aiCode"); k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
-function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = serverMode() ? (account ? `Conectado: plano ${account.planName}, créditos de IA: ${account.credits}.` : "Código salvo. Conectando ao servidor…") : AI.key ? "Modo desenvolvedor: usando a chave própria da OpenAI." : AI.code && !apiBase() ? "Código salvo, mas o servidor ainda não foi configurado." : "Sem código: a IA fica desligada (o resto do app funciona)."; }
+function needKey(){ if (aiReady()) return false; setTip(apiBase() ? "Para usar a IA, digite seu código de acesso em “Acesso à IA”, no fim da página." : "O servidor da IA ainda não está no ar. Para testar agora, abra “Modo desenvolvedor” em “Acesso à IA” e cole a chave da OpenAI.", 7000); const k = document.getElementById(apiBase() ? "aiCode" : "aiKey"); if (!apiBase()) k.closest("details").open = true; k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
+function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = serverMode() ? (account ? `Conectado: plano ${account.planName}, créditos de IA: ${account.credits}.` : "Código salvo. Conectando ao servidor…") : AI.key ? "Modo desenvolvedor: usando a chave própria da OpenAI." : AI.code && !apiBase() ? "Código salvo, mas o servidor ainda não foi configurado." : "Servidor da IA ainda não configurado. Para testar já, use o Modo desenvolvedor."; }
 async function openaiJSON(prompt, blob){
   const url = await blobToDataURL(blob);
   if (serverMode()) return (await api("/api/detect", {image: url})).result;

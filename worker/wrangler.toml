@@ -10,6 +10,11 @@ workers_dev = true
 [vars]
 VISION_MODEL = "gpt-5-mini"
 IMAGE_MODEL = "gpt-image-2"
+# Modo teste aberto: a IA funciona sem código (fase de testes do dono).
+# Para começar a vender, troque para "false" e use códigos.
+OPEN_ACCESS = "true"
+# Máximo de fotos acesas por dia no modo teste aberto (protege o saldo da OpenAI).
+OPEN_DAILY_LIMIT = "30"
 
 # Depois de criar o KV "farol-alto-codigos" no painel da Cloudflare, cole o ID abaixo
 # e tire o "#" das 3 linhas. Sem o KV, só o código do dono funciona.
