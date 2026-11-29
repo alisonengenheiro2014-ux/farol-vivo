@@ -343,8 +343,8 @@ input[type=range]{accent-color:var(--acc1)}
           <div class="tools" style="justify-content:flex-start;margin-top:10px"></div>
         </div>
         <div class="tools" style="justify-content:flex-start">
-          <button class="btn main" id="live">Salvar como Live Photo (iPhone)</button>
-          <button class="btn" id="exp">Gerar vídeo</button>
+          <button class="btn main" id="live" hidden><!-- volta no app nativo de iPhone -->Salvar como Live Photo (iPhone)</button>
+          <button class="btn main" id="exp">Gerar vídeo</button>
           <button class="btn" id="png">Salvar imagem acesa</button>
         </div>
         <p id="status"></p>
@@ -353,12 +353,11 @@ input[type=range]{accent-color:var(--acc1)}
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
           <ol class="steps2" data-os="ios">
-            <li><b>Salve a Live Photo</b><span>Toque em “Salvar como Live Photo (iPhone)” e depois em <i>Salvar 2 itens</i> (ou <i>Salvar Imagem</i>). Ela vai para o app Fotos.</span></li>
-            <li><b>Confira o “LIVE”</b><span>No Fotos, a foto deve ter o selo <i>LIVE</i> no canto. Se não tiver, use o plano B abaixo.</span></li>
-            <li><b>Use como fundo</b><span>Na Live Photo, toque em Compartilhar › <i>Imagem de Fundo</i>.</span></li>
+            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>. Ele vai para o app Fotos.</span></li>
+            <li><b>Transforme em Live Photo</b><span>No app grátis <i>intoLive</i> (App Store): <i>Novo Projeto</i> › escolha o vídeo › <i>Done</i> › salvar como Live Photo.</span></li>
+            <li><b>Use como fundo</b><span>No Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
             <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
             <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
-            <li><b>Plano B (sem o selo LIVE)</b><span>Toque em “Gerar vídeo”, salve o vídeo e converta no app grátis <i>intoLive</i> (Novo Projeto › vídeo › Done), depois siga o passo 3.</span></li>
           </ol>
           <ol class="steps2" data-os="sam" hidden>
             <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na Galeria.</span></li>
