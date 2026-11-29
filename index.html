@@ -424,6 +424,7 @@ const PW = 1080, PH = 1920;
 const S = {mode:"lights", zoom:1, panX:0, panY:0, lights:[{x:234,y:835},{x:784,y:835}], w:0.064, aspect:0.5, tilt:-8,
   color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"center", fill:0.15, fillAuto:true, beamLen:1, smoke:0.8, drl:[], proj:[], lens:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, tx:0.5, tsize:1, lsize:1, showTitle:true, brand:"", tmode:"both", plan:"free", keepLogo:false};
 let img = new Image(), logo = null, editing = false, playStart = performance.now(), editUntil = 0;
+img.crossOrigin = "anonymous";
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
 const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
@@ -888,7 +889,7 @@ function render(c, W, H, t, guides, ft = t){
   drawWatermark(c, W, H);
 }
 /* channel logo: always on the free version, optional on Pro */
-let wmImg = new Image(); wmImg.src = "logo.png";
+let wmImg = new Image(); wmImg.crossOrigin = "anonymous"; wmImg.src = "logo.png";
 function drawWatermark(c, W, H){
   if (S.plan === "pro" && !S.keepLogo) return;
   c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 0.92;
@@ -1467,7 +1468,7 @@ const MODELS = [
     bt.append(im, lb); box.appendChild(bt);
   });
 })();
-const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
 async function useModel(m){
   try {
     const [off, on] = await Promise.all([loadImg(m.off), loadImg(m.on)]);
