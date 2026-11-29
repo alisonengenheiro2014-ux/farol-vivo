@@ -47,6 +47,11 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+.models{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.mcard{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;border:1px solid var(--line);background:#0f1113;color:var(--ink);cursor:pointer;font:600 13px Barlow,sans-serif}
+.mcard img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:9px;display:block}
+.mcard[aria-pressed=true]{border-color:var(--ice);box-shadow:0 0 0 2px var(--ice)}
 .brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;max-height:236px;overflow-y:auto;padding:2px;margin-bottom:6px}
 .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:70px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:#0f1113;color:var(--ink);cursor:pointer}
 .brand svg{width:38px;height:38px;fill:currentColor}
@@ -196,6 +201,11 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
           <p class="prompt" id="expPrompt">Expanda esta foto para o formato vertical 9:16, completando o cenário de forma natural em cima, embaixo e nas laterais (céu, neblina, estrada). Não mude nada no carro. O carro deve ficar centralizado, ocupando cerca de 70% da largura, com os faróis a cerca de 60% da altura da imagem e bastante céu livre acima dele.</p>
           <button class="btn" id="copyExp">Copiar pedido</button>
         </details>
+        <div class="models">
+          <label class="lab">Ou use um carro de exemplo</label>
+          <p class="hint3">Já vem com o farol aceso de verdade. Bom para quem ainda não tem uma foto boa do próprio carro.</p>
+          <div class="mgrid" id="mgrid"></div>
+        </div>
         <div class="close">
           <label class="lab">Foto do farol de perto (opcional)</label>
           <p class="hint3">Deixa o LED do seu farol desenhado do jeito certo e mostra o antes e depois. Tire de perto, farol apagado, com o farol inteiro aparecendo.</p>
@@ -1360,6 +1370,35 @@ $("showTitle").addEventListener("change", e => { S.showTitle = e.target.checked;
 const PRO_UNLOCKED = true;
 function proUI(){ const pro = PRO_UNLOCKED || S.plan === "pro"; $("proNote").textContent = pro ? "Arraste o nome/logo na prévia para colocar onde quiser. Com dois dedos em cima dele, aumenta ou diminui." : "Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia). Na versão grátis só aparece a logo do canal."; }
 proUI();
+/* ---------- example cars: a real "off" photo + a real "on" photo of the same shot ---------- */
+const MODELS = [
+  {id:"bmw-m4", name:"BMW M4", off:"modelos/bmw-m4-off.jpg", on:"modelos/bmw-m4-on.jpg", thumb:"modelos/bmw-m4-thumb.jpg", brand:"BMW", text:""},
+];
+(function buildModels(){
+  const box = $("mgrid");
+  MODELS.forEach(m => {
+    const bt = document.createElement("button"); bt.type = "button"; bt.className = "mcard"; bt.dataset.id = m.id;
+    const im = document.createElement("img"); im.src = m.thumb; im.alt = ""; im.loading = "lazy";
+    const lb = document.createElement("span"); lb.textContent = m.name;
+    bt.append(im, lb); box.appendChild(bt);
+  });
+})();
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+async function useModel(m){
+  try {
+    const [off, on] = await Promise.all([loadImg(m.off), loadImg(m.on)]);
+    img = off; S.drl = []; S.proj = []; S.carW = 0; prepImage();
+    Object.assign(S, {zoom:1, panX:0, panY:0, lights:[], nightAmt:0, dark:0, ramp:"snap", flicker:false});
+    ["zoom","nightAmt","dark"].forEach(setCtl); $("flicker").checked = false; syncRamp();
+    lit = on; litKind = "image"; $("noLit").hidden = false; $("litStatus").textContent = "Carro de exemplo com o farol aceso real.";
+    if (m.brand) { S.brand = m.brand; brandSync(); }
+    needAuto = false; lastBox = null; plateDirty = true; dirty = true; quality();
+    document.querySelectorAll("#mgrid .mcard").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === m.id)));
+    editUntil = 0; playStart = performance.now(); setTip("Carro de exemplo pronto. Toque em Simular para ver acender.", 4000);
+    window.scrollTo({top:0, behavior:"smooth"});
+  } catch (e) { setTip("Não consegui abrir o carro de exemplo.", 4000); }
+}
+$("mgrid").addEventListener("click", e => { const b = e.target.closest(".mcard"); if (!b) return; const m = MODELS.find(x => x.id === b.dataset.id); if (m) useModel(m); });
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
 $("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; dirty = true; playStart = performance.now(); editUntil = 0; });
