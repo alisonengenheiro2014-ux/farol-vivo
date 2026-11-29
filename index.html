@@ -345,6 +345,7 @@ input[type=range]{accent-color:var(--acc1)}
         <div class="tools" style="justify-content:flex-start">
           <button class="btn main" id="live" hidden><!-- volta no app nativo de iPhone -->Salvar como Live Photo (iPhone)</button>
           <button class="btn main" id="exp">Gerar vídeo</button>
+          <button class="btn main" id="expIos">Vídeo curto p/ iPhone (1,5 s)</button>
           <button class="btn" id="png">Salvar imagem acesa</button>
         </div>
         <p id="status"></p>
@@ -353,8 +354,8 @@ input[type=range]{accent-color:var(--acc1)}
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
           <ol class="steps2" data-os="ios">
-            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>. Ele vai para o app Fotos.</span></li>
-            <li><b>Transforme em Live Photo</b><span>No app grátis <i>intoLive</i> (App Store): <i>Novo Projeto</i> › escolha o vídeo › <i>Done</i> › salvar como Live Photo.</span></li>
+            <li><b>Salve o vídeo</b><span>Toque em “Vídeo curto p/ iPhone (1,5 s)” e escolha <i>Salvar vídeo</i>. Vídeo mais longo costuma dar “Movimento indisponível”. Ele vai para o app Fotos.</span></li>
+            <li><b>Transforme em Live Photo</b><span>No app grátis <i>intoLive</i> (App Store): <i>Novo Projeto</i> › escolha o vídeo › <i>Done</i> › salvar como Live Photo. Não aplique filtros. No Fotos, em <i>Editar</i>, deixe a foto-chave com o farol já aceso.</span></li>
             <li><b>Use como fundo</b><span>No Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
             <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
             <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
@@ -415,6 +416,9 @@ const DEMO = "demo.jpg";
 const BEAM_TINT = {led:[238,244,255], xenon:[150,190,255], halo:[255,200,120]};
 const TINT = {led:[225,236,255], xenon:[160,200,255], halo:[255,205,135]};
 const DUR = 2.2, CYCLE = 4.4, EXPORT_LEN = 3.0, WMAX = 1440;
+/* iPhone live wallpaper keeps the motion only for clips of about 1-2 s ("Movimento indisponível"
+   otherwise): the short export plays the whole switch-on in IOS_ON s and holds it lit until IOS_LEN. */
+const IOS_LEN = 1.5, IOS_ON = 1.0;
 /* framing standard measured from the reference BMW wallpaper (fractions of the 9:16 screen) */
 const TPL = {left:{x:0.24,y:0.595}, right:{x:0.70,y:0.595}, spacing:0.46, car:{l:0.16,r:0.87,top:0.445,bottom:0.715}, clock:[0.06,0.22],
   tol:{spacing:[0.40,0.52], y:[0.55,0.64], gap:0.5, minSide:1000}};
@@ -887,18 +891,29 @@ function render(c, W, H, t, guides, ft = t){
 }
 /* channel logo: always on the free version, optional on Pro */
 let wmImg = new Image(); wmImg.src = "logo.png";
+let wmBox = null;
 function drawWatermark(c, W, H){
+  if (c === ctx) wmBox = null;
   if (S.plan === "pro" && !S.keepLogo) return;
   c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 0.92;
   const y = H*0.875;
   if (wmImg && wmImg.naturalWidth) {
     const hh = W*0.17, ww = hh*wmImg.naturalWidth/wmImg.naturalHeight;
     c.drawImage(wmImg, (W-ww)/2, y - hh/2, ww, hh);
+    if (c === ctx) wmBox = {x:(W+ww)/2 - ww*0.08, y:y - hh/2 + ww*0.08, r:W*0.032};
   } else {
     const fs = W*0.034, txt = "GARAGEM DE 0 A 100"; c.font = `${fs}px Anton, Impact, sans-serif`;
     const tw = c.measureText(txt).width, pw = tw + fs*1.6, ph = fs*1.9, x = (W-pw)/2;
     c.fillStyle = "rgba(0,0,0,.45)"; c.beginPath(); c.roundRect ? c.roundRect(x, y-ph/2, pw, ph, ph/2) : c.rect(x, y-ph/2, pw, ph); c.fill();
     c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, W/2, y + fs*0.05);
+    if (c === ctx) wmBox = {x:x + pw, y:y - ph/2, r:W*0.032};
+  }
+  /* the little ✕ exists only on the on-screen preview, never in the exported video/image */
+  if (c === ctx && wmBox) {
+    const {x, y: by, r} = wmBox; c.globalAlpha = 1;
+    c.fillStyle = "rgba(0,0,0,.7)"; c.beginPath(); c.arc(x, by, r, 0, Math.PI*2); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = r*0.22; c.lineCap = "round"; c.beginPath();
+    c.moveTo(x - r*0.4, by - r*0.4); c.lineTo(x + r*0.4, by + r*0.4); c.moveTo(x + r*0.4, by - r*0.4); c.lineTo(x - r*0.4, by + r*0.4); c.stroke();
   }
   c.restore();
 }
@@ -957,6 +972,7 @@ function placeLight(p){
 }
 cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, toCanvas(e)); editing = true;
+  { const p0 = toCanvas(e); if (ptrs.size === 1 && wmBox && Math.hypot(p0.x - wmBox.x, p0.y - wmBox.y) <= wmBox.r*1.8) { drag = {type:"logo"}; removeLogoTap(); return; } }
   { const p0 = toCanvas(e); if (ptrs.size === 1 && titleBox && p0.x >= titleBox.x0 && p0.x <= titleBox.x1 && p0.y >= titleBox.y0 && p0.y <= titleBox.y1) { drag = {type:"title", dx:S.tx*cv.width - p0.x, dy:S.ty*cv.height - p0.y}; return; } }
   if (ptrs.size === 2) {
     /* second finger: this is a pinch, undo whatever the first finger started */
@@ -1298,6 +1314,10 @@ function planUI(){
   $("expInfo").textContent = pro ? "Pro: vídeo de 3 segundos em 1080×1920" + (S.keepLogo ? ", com a logo do canal." : ", sem logo.") : "Grátis: vídeo de 3 segundos em 720×1280, com a logo do canal. Na versão Pro sai em 1080×1920 e a logo é opcional.";
 }
 seg("plan", "plan", () => { planUI(); proUI(); }); planUI(); connect();
+function removeLogoTap(){
+  if (S.plan === "pro") { S.keepLogo = false; $("keepLogo").checked = false; planUI(); setTip("Logo removida. Para voltar, marque “Manter a logo do canal” em Salvar.", 3500); }
+  else setTip("Para remover a logo é preciso o plano Pro (pago). Na versão grátis o vídeo sai com a logo do canal.", 4500);
+}
 $("keepLogo").addEventListener("change", e => { S.keepLogo = e.target.checked; planUI(); });
 
 $("zIn").addEventListener("click", () => { zoomAround(1.12, {x:PW/2, y:PH*0.55}); hold(); quality(); });
@@ -1547,7 +1567,7 @@ async function save(name, blob){
 }
 /* Render every frame offline and encode a regular (non-fragmented) H.264 MP4 with WebCodecs + mp4-muxer.
    Deterministic (no dropped frames) and the format a Live Photo needs. Returns null if the browser can't. */
-async function encodeMP4(EW, EH, fps, seconds, onProg){
+async function encodeMP4(EW, EH, fps, seconds, onProg, speed = 1){
   if (!window.VideoEncoder || !window.Mp4Muxer) return null;
   const base = {width:EW, height:EH, bitrate:10e6, framerate:fps, avc:{format:"avc"}};
   let cfg = null;
@@ -1560,7 +1580,7 @@ async function encodeMP4(EW, EH, fps, seconds, onProg){
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH; const octx = oc.getContext("2d");
   const N = Math.round(fps*seconds);
   for (let i = 0; i < N; i++) {
-    const t = i/fps; render(octx, EW, EH, Math.min(t, DUR), false, t);
+    const t = i/fps; render(octx, EW, EH, Math.min(t*speed, DUR), false, t);
     const vf = new VideoFrame(oc, {timestamp: Math.round(i*1e6/fps), duration: Math.round(1e6/fps)});
     enc.encode(vf, {keyFrame: i % fps === 0}); vf.close();
     if (enc.encodeQueueSize > 4 || i % 8 === 0) { await new Promise(r => setTimeout(r, 0)); if (onProg) onProg(i/N); }
@@ -1603,19 +1623,23 @@ function pickMime(){
   if (!window.MediaRecorder) return null;
   return [["video/mp4;codecs=avc1.640028","mp4"],["video/mp4","mp4"],["video/webm;codecs=vp9","webm"],["video/webm","webm"]].find(([m]) => MediaRecorder.isTypeSupported(m)) || null;
 }
-$("exp").addEventListener("click", async () => {
+$("exp").addEventListener("click", () => exportVideo(false));
+$("expIos").addEventListener("click", () => exportVideo(true));
+async function exportVideo(short){
   if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
+  const LEN = short ? IOS_LEN : EXPORT_LEN, SPEED = short ? DUR/IOS_ON : 1, fname = short ? "farol-alto-iphone" : "farol-alto";
+  const btn = $(short ? "expIos" : "exp");
   try {
-    const [W0, H0] = exportSize(); $("exp").disabled = true;
-    const mp4 = await encodeMP4(W0, H0, 30, EXPORT_LEN, p => status("Gerando vídeo… " + Math.round(p*100) + "%"));
+    const [W0, H0] = exportSize(); btn.disabled = true;
+    const mp4 = await encodeMP4(W0, H0, 30, LEN, p => status("Gerando vídeo… " + Math.round(p*100) + "%"), SPEED);
     if (mp4) {
       const v = $("out"); v.src = URL.createObjectURL(mp4); v.hidden = false; v.play().catch(() => {});
-      status("Vídeo pronto (MP4)."); await save("farol-alto.mp4", mp4); $("exp").disabled = false; return;
+      status("Vídeo pronto (MP4)."); await save(fname + ".mp4", mp4); btn.disabled = false; return;
     }
   } catch (e) { /* fall back to real-time recording */ }
-  $("exp").disabled = false;
+  btn.disabled = false;
   const mt = pickMime(); if (!mt) { status("Este navegador não grava vídeo. Tente Chrome ou Safari atualizados."); return; }
-  const btn = $("exp"); btn.disabled = true; status("Gravando… deixe esta tela aberta (3 s).");
+  btn.disabled = true; status("Gravando… deixe esta tela aberta (" + String(LEN).replace(".", ",") + " s).");
   const [EW, EH] = exportSize();
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH; const octx = oc.getContext("2d");
   render(octx, EW, EH, 0, false);
@@ -1625,15 +1649,15 @@ $("exp").addEventListener("click", async () => {
   const done = new Promise(r => rec.onstop = r);
   rec.start();
   const t0 = performance.now();
-  await new Promise(res => { const step = () => { const t = (performance.now()-t0)/1000; render(octx, EW, EH, Math.min(t, DUR), false, t);
-    if (t < EXPORT_LEN) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+  await new Promise(res => { const step = () => { const t = (performance.now()-t0)/1000; render(octx, EW, EH, Math.min(t*SPEED, DUR), false, t);
+    if (t < LEN) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
   rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop());
-  const blob = new Blob(chunks, {type: mt[0].split(";")[0]}), name = "farol-alto." + mt[1];
+  const blob = new Blob(chunks, {type: mt[0].split(";")[0]}), name = fname + "." + mt[1];
   const v = $("out"); v.src = URL.createObjectURL(blob); v.hidden = false; v.play().catch(()=>{});
   status(mt[1] === "webm" ? "Vídeo pronto (WebM). Se o celular não aceitar, converta para MP4." : "Vídeo pronto.");
   if (!(await save(name, blob))) status("Vídeo pronto. Toque no vídeo abaixo e use “Salvar” do navegador.");
   btn.disabled = false;
-});
+}
 $("png").addEventListener("click", () => {
   const [EW, EH] = S.plan === "pro" ? [1080, 1920] : [720, 1280];
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH;

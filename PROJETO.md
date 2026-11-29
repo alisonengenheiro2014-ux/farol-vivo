@@ -122,6 +122,8 @@ Procure pelos nomes abaixo (Ctrl+F). Tudo fica dentro de um único bloco `<scrip
 ### Interface
 - Abas: `setTab()`, `#tabs`, `[data-panel]`. Visual "2026 refresh" no fim do `<style>`.
 - Prévia fixa no celular (`.stage` sticky), lupa do farol (`#lens`, `drawLens()`), dicas (`setTip()`).
+- `exportVideo(short)` — “Gerar vídeo” (3 s) e “Vídeo curto p/ iPhone (1,5 s)”: no curto o farol acende em 1 s e fica aceso; papel de parede do iPhone com vídeo longo dá “Movimento indisponível”.
+- `wmBox` + `removeLogoTap()` — ✕ na logo (só na prévia, nunca no vídeo): no Grátis avisa que remover é do Pro; no Pro desmarca “Manter a logo”.
 - Gancho de teste: `window.__farol.freeze(t)` congela a prévia no tempo `t`; `window.__farol.live()` volta.
 
 ---
