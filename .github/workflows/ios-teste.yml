@@ -1,0 +1,50 @@
+name: App de teste iPhone (Live Photo)
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios-teste/**", ".github/workflows/ios-teste.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar projeto Xcode
+        working-directory: ios-teste
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Compilar (sem assinatura; o Sideloadly assina no PC)
+        working-directory: ios-teste
+        run: |
+          xcodebuild -project FarolTeste.xcodeproj -target FarolTeste \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/FarolTeste.app Payload/
+          zip -qr FarolTeste.ipa Payload
+          ls -la FarolTeste.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FarolTeste-ipa
+          path: ios-teste/FarolTeste.ipa
+
+      - name: Publicar para download (Releases › farol-teste)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete farol-teste -y --cleanup-tag || true
+          gh release create farol-teste ios-teste/FarolTeste.ipa \
+            --title "Farol Teste (app de teste para iPhone)" \
+            --notes "Baixe FarolTeste.ipa no PC e instale no iPhone com o Sideloadly (veja ios-teste/LEIA-ME.md)." \
+            --prerelease
