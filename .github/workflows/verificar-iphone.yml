@@ -32,4 +32,19 @@ jobs:
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath "${RUNNER_TEMP}/farol-build" \
             CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Empacotar a build de teste
+        run: |
+          package_dir="${RUNNER_TEMP}/farol-package"
+          mkdir -p "$package_dir/Payload"
+          ditto "${RUNNER_TEMP}/farol-build/Build/Products/Debug-iphoneos/App.app" \
+            "$package_dir/Payload/App.app"
+          cd "$package_dir"
+          zip -qry FarolAlto-teste.ipa Payload
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FarolAlto-teste
+          path: ${{ runner.temp }}/farol-package/FarolAlto-teste.ipa
+          if-no-files-found: error
+          retention-days: 7
