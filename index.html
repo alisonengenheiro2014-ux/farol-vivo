@@ -47,6 +47,17 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+.beamPanel{display:flex;gap:14px;align-items:center;justify-content:center;width:100%;max-width:560px;padding:4px 0}
+.joyWrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.joy{position:relative;width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#232830,#0f1113 70%);border:1px solid var(--line);touch-action:none;cursor:grab;outline:none}
+.joy:focus-visible{box-shadow:0 0 0 2px var(--ice)}
+.joyRing{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#3a4048;stroke-width:1.5}
+.joyKnob{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,var(--ice) 60%,#6fa8dc);box-shadow:0 0 14px rgba(169,214,255,.65);pointer-events:none}
+.joyLab{font-size:12px;color:var(--mute)}
+.bpOpts{display:flex;flex-direction:column;gap:6px;min-width:0}
+.seg.mini{gap:4px}
+.seg.mini button{min-height:34px;padding:6px 11px;font-size:13px}
+@media(max-width:760px){.joy{width:96px;height:96px}.beamPanel{gap:10px}.seg.mini button{padding:6px 9px}}
 .close{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .hint3{font-size:14px;color:var(--mute);margin:0 0 10px}
 .ba{margin-top:12px}
@@ -111,6 +122,14 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <span class="zgrp"><button class="btn" id="zOut" aria-label="Diminuir zoom">−</button><button class="btn" id="zIn" aria-label="Aumentar zoom">+</button></span>
         <button class="btn" id="replay">Simular desbloqueio</button>
         <button class="btn main" id="genLit2">Acender com IA</button>
+      </div>
+      <div class="beamPanel" id="beamPanel" hidden>
+        <div class="joyWrap"><div class="joy" id="joy" role="slider" aria-label="Direção e tamanho do facho" tabindex="0"><svg class="joyRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/></svg><div class="joyKnob" id="joyKnob"></div></div><span class="joyLab">Facho: arraste</span></div>
+        <div class="bpOpts">
+          <div class="seg mini" id="bpBlink"><button data-v="0">Acende direto</button><button data-v="1">Piscar</button></div>
+          <div class="seg mini" id="bpStyle"><button data-v="fog">Neblina</button><button data-v="beams">Fachos</button></div>
+          <div class="seg mini" id="bpColor"><button data-v="led">LED</button><button data-v="xenon">Xenon</button><button data-v="halo">Amarelado</button></div>
+        </div>
       </div>
       <p class="hint" id="hint">Toque no meio de cada farol. Arraste para ajustar.</p>
     </div>
@@ -293,6 +312,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
 <script>
 {
 const DEMO = "demo.jpg";
+/* colour of the light that reaches the ground/fog (a bit lighter than the lens colour, but clearly tinted) */
+const BEAM_TINT = {led:[238,244,255], xenon:[150,190,255], halo:[255,200,120]};
 const TINT = {led:[225,236,255], xenon:[160,200,255], halo:[255,205,135]};
 const DUR = 2.2, CYCLE = 4.4, EXPORT_LEN = 3.0, WMAX = 1440;
 /* framing standard measured from the reference BMW wallpaper (fractions of the 9:16 screen) */
@@ -300,7 +321,7 @@ const TPL = {left:{x:0.24,y:0.595}, right:{x:0.70,y:0.595}, spacing:0.46, car:{l
   tol:{spacing:[0.40,0.52], y:[0.55,0.64], gap:0.5, minSide:1000}};
 const PW = 1080, PH = 1920;
 const S = {mode:"lights", zoom:1, panX:0, panY:0, lights:[{x:234,y:835},{x:784,y:835}], w:0.064, aspect:0.5, tilt:-8,
-  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, plan:"free", keepLogo:false};
+  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, beamLen:1, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, plan:"free", keepLogo:false};
 let img = new Image(), logo = null, editing = false, playStart = performance.now(), editUntil = 0;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
@@ -439,6 +460,16 @@ function boxBlur(d, w, h, r){
    white RGBA map in the reference 9:16 frame; its headlights sit at x .24/.70, y .595 */
 const LIGHTMAP = new Image(); LIGHTMAP.src = "data:image/png;base64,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";
 let curScale = 1; const X_s = () => curScale;
+/* the measured light map is white: colour it with the chosen light (LED / xenon / amarelado) */
+const tintCache = {};
+function tintedMap(){
+  const key = S.color; if (tintCache[key]) return tintCache[key];
+  if (!LIGHTMAP.naturalWidth) return LIGHTMAP;
+  const c = document.createElement("canvas"); c.width = LIGHTMAP.naturalWidth; c.height = LIGHTMAP.naturalHeight; const g = c.getContext("2d");
+  g.drawImage(LIGHTMAP, 0, 0); g.globalCompositeOperation = "source-in";
+  const t = BEAM_TINT[key] || [255,255,255]; g.fillStyle = `rgb(${t.join(",")})`; g.fillRect(0, 0, c.width, c.height);
+  return (tintCache[key] = c);
+}
 function drawLightMap(c, W, H, pts, B){
   if (!LIGHTMAP.naturalWidth || !pts.length) return;
   /* The measured map has its headlights at (.24,.595) and (.70,.595) of a 9:16 frame.
@@ -450,12 +481,13 @@ function drawLightMap(c, W, H, pts, B){
   const hd = (S.heading != null ? S.heading : Math.atan2(u.x, -u.y)*180/Math.PI) + S.beamDir;
   let vl = ul;
   if (S.carW) vl = Math.max(ul, S.carW*X_s()*0.62);
+  vl *= S.beamLen;
   const v = {x:Math.cos(hd*Math.PI/180)*vl, y:Math.sin(hd*Math.PI/180)*vl};
   const A = 16/9;
   const pass = (a, flip) => { if (a <= 0.002) return; c.save(); c.globalAlpha = Math.min(1, a);
     c.setTransform(u.x, u.y, v.x, v.y, L.x, L.y);
     if (flip) c.transform(-1, 0, 0, 1, 1, 0);
-    c.drawImage(LIGHTMAP, -0.24/0.46, -0.595*A/0.46, 1/0.46, A/0.46); c.restore(); };
+    c.drawImage(tintedMap(), -0.24/0.46, -0.595*A/0.46, 1/0.46, A/0.46); c.restore(); };
   const k = S.fog*B;
   for (let left = k; left > 0; left -= 1){
     const a = Math.min(1, left);
@@ -476,8 +508,8 @@ function drawBeams(c, W, H, pts, B, rx){
   const f = 6, sw = Math.ceil(W/f), sh = Math.ceil(H/f);
   if (beamC.width !== sw || beamC.height !== sh) { beamC.width = sw; beamC.height = sh; }
   bctx.setTransform(1,0,0,1,0,0); bctx.globalCompositeOperation = "source-over"; bctx.clearRect(0, 0, sw, sh);
-  const th = beamAngle(pts)*Math.PI/180, col = TINT[S.color].map(v => Math.round(v + (255-v)*0.3)).join(",");
-  const len = Math.max(rx*7, H*0.13)/f, r0 = Math.max(1, rx*0.45/f), k = S.fog*B;
+  const th = beamAngle(pts)*Math.PI/180, col = (BEAM_TINT[S.color] || [255,255,255]).join(",");
+  const len = Math.max(rx*7, H*0.13)/f*S.beamLen, r0 = Math.max(1, rx*0.45/f), k = S.fog*B;
   bctx.globalCompositeOperation = "lighter";
   pts.forEach(p => {
     bctx.save(); bctx.translate(p.x/f, p.y/f); bctx.rotate(th);
@@ -723,6 +755,7 @@ function drawTitle(c, W, H, t){
 function frame(now){
   const ed = editing || now < editUntil, t = ed ? DUR : Math.min(((now - playStart)/1000) % CYCLE, DUR);
   render(ctx, cv.width, cv.height, t, ed, now/1000);
+  bpShow();
   drawLens(now);
   requestAnimationFrame(frame);
 }
@@ -825,7 +858,7 @@ seg("color", "color", () => { dirty = true; baOn = null; drawBA(); });
 let nightRaf = 0;
 $("nightAmt").addEventListener("input", () => { $("nightNote").textContent = ""; cancelAnimationFrame(nightRaf); nightRaf = requestAnimationFrame(() => { buildNight(); plateDirty = true; }); });
 const syncGround = seg("ground", "ground", groundUI); const syncRamp = seg("ramp", "ramp", () => { playStart = performance.now(); editUntil = 0; });
-function groundUI(){ const beams = S.ground === "beams"; $("beamRow").hidden = !beams; $("dir").hidden = beams; $("dirLab").hidden = beams; }
+function groundUI(){ if (typeof joyUI === "function") requestAnimationFrame(joyUI); const beams = S.ground === "beams"; $("beamRow").hidden = !beams; $("dir").hidden = beams; $("dirLab").hidden = beams; }
 groundUI();
 $("fill").addEventListener("input", () => { S.fillAuto = false; }); seg("dir", "dir"); seg("tcolor", "tcolor");
 const pct = v => Math.round(v*100)+"%";
@@ -1011,7 +1044,8 @@ function applyAI(r){
   const issues = Array.isArray(r.issues) ? r.issues.map(String).slice(0, 3) : [];
   $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (estilo fachos)" : "de frente (estilo neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
   setTip("Pronto: faróis detectados. Use dois dedos para mover e dar zoom na foto, se quiser.", 5000);
-  quality(); editUntil = performance.now() + 1500; playStart = editUntil;
+  S.beamLen = 1; quality(); editUntil = performance.now() + 1500; playStart = editUntil;
+  bpSync(); requestAnimationFrame(joyUI);
 }
 /* frame by the car outline (works for angled cars): car ~71% of the width, wheels at 71.5% of the height */
 function autoFrameBox(bx){
@@ -1150,6 +1184,41 @@ function drawBA(){
   g.fillStyle = "#fff"; g.fillRect(x - Math.max(1, baOn.width*0.003), 0, Math.max(2, baOn.width*0.006), baOn.height);
 }
 $("baPos").addEventListener("input", drawBA);
+/* ---------- beam joystick: 360° direction + length, live ---------- */
+function currentHeading(){
+  if (S.heading != null) return S.heading + S.beamDir;
+  if (S.lights.length > 1) { const [a, c] = [...S.lights].sort((p, q) => p.x - q.x); return Math.atan2(c.x - a.x, -(c.y - a.y))*180/Math.PI + S.beamDir; }
+  return 90 + S.beamDir;
+}
+function joyUI(){
+  const joy = $("joy"), R0 = joy.clientWidth/2 - 22; if (R0 <= 0) return;
+  const a = currentHeading()*Math.PI/180, r = R0*clamp((S.beamLen - 0.4)/1.2, 0.15, 1);
+  $("joyKnob").style.transform = `translate(${Math.cos(a)*r}px, ${Math.sin(a)*r}px)`;
+}
+let joyDrag = false;
+function joyMove(e){
+  const rc = $("joy").getBoundingClientRect(), R0 = rc.width/2 - 22;
+  const dx = e.clientX - (rc.left + rc.width/2), dy = e.clientY - (rc.top + rc.height/2), d = Math.hypot(dx, dy);
+  if (d > R0*0.12) { S.heading = Math.atan2(dy, dx)*180/Math.PI; S.beamDir = 0; setCtl("beamDir"); }
+  S.beamLen = 0.4 + 1.2*clamp(d/R0, 0.15, 1);
+  editing = true; joyUI();
+}
+$("joy").addEventListener("pointerdown", e => { joyDrag = true; $("joy").setPointerCapture(e.pointerId); joyMove(e); e.preventDefault(); });
+$("joy").addEventListener("pointermove", e => { if (joyDrag) joyMove(e); });
+const joyEnd = () => { if (!joyDrag) return; joyDrag = false; editing = false; editUntil = performance.now() + 1500; playStart = editUntil; };
+$("joy").addEventListener("pointerup", joyEnd); $("joy").addEventListener("pointercancel", joyEnd);
+$("joy").addEventListener("keydown", e => { const st = {ArrowLeft:-10, ArrowRight:10}[e.key], ln = {ArrowUp:0.1, ArrowDown:-0.1}[e.key];
+  if (st == null && ln == null) return; e.preventDefault(); if (st) { S.heading = currentHeading() + st; S.beamDir = 0; } if (ln) S.beamLen = clamp(S.beamLen + ln, 0.4, 1.6); joyUI(); hold(); });
+function bpSync(){
+  const set = (id, v) => document.querySelectorAll("#" + id + " button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  set("bpBlink", S.flicker ? "1" : "0"); set("bpStyle", S.ground); set("bpColor", S.color);
+}
+$("bpBlink").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.flicker = b.dataset.v === "1"; $("flicker").checked = S.flicker; bpSync(); editUntil = 0; playStart = performance.now(); });
+$("bpStyle").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(`#ground [data-v="${b.dataset.v}"]`).click(); bpSync(); joyUI(); });
+$("bpColor").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(`#color [data-v="${b.dataset.v}"]`).click(); bpSync(); });
+$("flicker").addEventListener("change", bpSync);
+let bpWas = false;
+function bpShow(){ const on = S.lights.length > 0; if (on !== bpWas) { bpWas = on; $("beamPanel").hidden = !on; if (on) { bpSync(); requestAnimationFrame(joyUI); } } }
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
 $("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; playStart = performance.now(); editUntil = 0; });
