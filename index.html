@@ -599,7 +599,8 @@ function autoFrame(){
     return false;
   }
   const mx = (a.x+c.x)/2, my = (a.y+c.y)/2, ox = (TPL.left.x+TPL.right.x)/2*PW - mx*s, oy = TPL.left.y*PH - my*s;
-  S.zoom = s/cover; S.panX = (ox - PW/2 + iw*s/2)/PW; S.panY = (oy - PH/2 + ih*s/2)/PH;
+  const car = lastBox ? boxPx(lastBox) : {x0:a.x - dist*0.35, x1:c.x + dist*0.35, y0:my - dist*0.55, y1:my + dist*0.45};
+  setFrameNoBorders(s, ox, oy, car);
   setCtl("zoom"); plateDirty = true; dirty = true; quality(); return true;
 }
 function quality(){
@@ -1019,8 +1020,33 @@ function autoFrameBox(bx){
   const cover = Math.max(PW/iw, PH/ih), s = Math.min(0.74*PW/(x1-x0), 0.34*PH/(y1-y0));
   if (s/cover > 3 || s/cover < 0.35) return false;
   const ox = 0.5*PW - (x0+x1)/2*s, oy = TPL.car.bottom*PH - y1*s;
-  S.zoom = s/cover; S.panX = (ox - PW/2 + iw*s/2)/PW; S.panY = (oy - PH/2 + ih*s/2)/PH;
+  setFrameNoBorders(s, ox, oy, {x0, x1, y0, y1});
   setCtl("zoom"); plateDirty = true; dirty = true; return true;
+}
+function boxPx(bx){ const iw = img.naturalWidth, ih = img.naturalHeight, n = v => clamp(Number(v) || 0, 0, 1); return {x0:n(bx.x0)*iw, x1:n(bx.x1)*iw, y0:n(bx.y0)*ih, y1:n(bx.y1)*ih}; }
+/* Apply a framing (scale s, offset ox,oy in the 9:16 plate) but never leave empty borders
+   (that is what gets the blurred fill) unless the car would not fit on the screen otherwise. */
+function setFrameNoBorders(s, ox, oy, car){
+  const iw = img.naturalWidth, ih = img.naturalHeight, cover = Math.max(PW/iw, PH/ih);
+  if (s < cover) {
+    /* at "cover" size, does the whole car still fit inside the screen (with a small margin)? */
+    const fits = (car.x1 - car.x0)*cover <= PW*1.03 && (car.y1 - car.y0)*cover <= PH*0.95;
+    if (fits) {
+      const k = cover/s, cx = PW/2, cy = PH*0.55;
+      /* keep the car where the standard wants it, as far as the photo allows */
+      ox = cx + (ox - cx)*k; oy = cy + (oy - cy)*k;
+      const carCx = (car.x0 + car.x1)/2, want = ox + carCx*cover;
+      ox += (want - (ox + carCx*cover)); s = cover;
+    }
+  }
+  if (s >= cover - 1e-9) {
+    const dw = iw*s, dh = ih*s;
+    /* car stays fully visible, then no borders */
+    ox = clamp(ox, PW - car.x1*s - PW*0.015, -car.x0*s + PW*0.015);
+    oy = clamp(oy, PH - car.y1*s - PH*0.02, -car.y0*s + PH*0.02);
+    ox = clamp(ox, PW - dw, 0); oy = clamp(oy, PH - dh, 0);
+  }
+  S.zoom = s/cover; S.panX = (ox - PW/2 + iw*s/2)/PW; S.panY = (oy - PH/2 + ih*s/2)/PH;
 }
 $("detect").addEventListener("click", () => { if (!needKey()) detectAI(); });
 $("aiKey").value = AI.key; $("aiVision").value = AI.visionModel; $("aiImage").value = AI.imageModel; $("aiCode").value = AI.code; $("aiServer").value = AI.server;
