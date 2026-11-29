@@ -273,7 +273,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <label class="lab">Cor do texto</label>
         <div class="seg" id="tcolor"><button data-v="#ffffff">Branco</button><button data-v="#111111">Preto</button></div>
         <div class="row"><span>Altura</span><input type="range" id="ty" min="0.05" max="0.92" step="0.005"><output id="tyO"></output></div>
-        <div class="row"><span>Tamanho</span><input type="range" id="tsize" min="0.5" max="2.5" step="0.01"><output id="tsizeO"></output></div>
+        <div class="row"><span>Tamanho da logo</span><input type="range" id="lsize" min="0.4" max="3" step="0.01"><output id="lsizeO"></output></div>
+        <div class="row"><span>Tamanho do nome</span><input type="range" id="tsize" min="0.5" max="2.5" step="0.01"><output id="tsizeO"></output></div>
         <label class="check"><input type="checkbox" id="showTitle" checked> Mostrar nome/logo no vídeo</label>
       </section>
 
@@ -350,7 +351,7 @@ const TPL = {left:{x:0.24,y:0.595}, right:{x:0.70,y:0.595}, spacing:0.46, car:{l
   tol:{spacing:[0.40,0.52], y:[0.55,0.64], gap:0.5, minSide:1000}};
 const PW = 1080, PH = 1920;
 const S = {mode:"lights", zoom:1, panX:0, panY:0, lights:[{x:234,y:835},{x:784,y:835}], w:0.064, aspect:0.5, tilt:-8,
-  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"center", fill:0.15, fillAuto:true, beamLen:1, smoke:0.8, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, tx:0.5, tsize:1, showTitle:true, brand:"", tmode:"both", plan:"free", keepLogo:false};
+  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"center", fill:0.15, fillAuto:true, beamLen:1, smoke:0.8, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, tx:0.5, tsize:1, lsize:1, showTitle:true, brand:"", tmode:"both", plan:"free", keepLogo:false};
 let img = new Image(), logo = null, editing = false, playStart = performance.now(), editUntil = 0;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
@@ -823,12 +824,13 @@ function drawTitle(c, W, H, t){
   if (!(PRO_UNLOCKED || S.plan === "pro") || !S.showTitle) return;
   const bl = S.tmode !== "name" ? brandLogo(S.brand) : null, txt = S.tmode !== "logo" ? (S.text || (!bl && S.brand ? S.brand.toUpperCase() : "")) : "";
   if (!txt && !bl) return;
-  const e = textLevel(t); if (e <= 0) return;
+  const e = textLevel(t);
   const fs = W*0.085*S.tsize; c.font = `${fs}px Anton, Impact, sans-serif`; c.textBaseline = "middle";
-  const tw = txt ? c.measureText(txt).width : 0, lh = bl ? fs*(txt ? 2.2 : 3) : fs*1.25, lw = bl ? lh : 0;
+  const tw = txt ? c.measureText(txt).width : 0, lh = bl ? W*0.085*(txt ? 2.2 : 3)*S.lsize : fs*1.25, lw = bl ? lh : 0;
   const gap = bl && txt ? fs*0.4 : 0, total = lw + gap + tw;
   let x = W*S.tx - total/2 + (1-e)*W*0.25; const y = H*S.ty;
   if (c === ctx) titleBox = {x0:W*S.tx - total/2 - fs*0.3, x1:W*S.tx + total/2 + fs*0.3, y0:y - lh*0.75, y1:y + lh*0.75};
+  if (e <= 0) return;
   c.globalAlpha = e;
   if (bl) { c.save(); c.translate(x, y - lh/2); c.scale(lh/24, lh/24); c.fillStyle = S.tcolor; c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 6; c.fill(bl); c.restore(); x += lw + gap; }
   if (txt) { c.fillStyle = S.tcolor; c.textAlign = "left"; c.fillText(txt, x, y + fs*0.04); }
@@ -877,6 +879,10 @@ cv.addEventListener("pointerdown", e => {
     if (drag && drag.type === "light" && drag.orig) S.lights[drag.i] = drag.orig;
     drag = null;
     const [a, c] = [...ptrs.values()], m = toPlate({x:(a.x+c.x)/2, y:(a.y+c.y)/2}), bs = base();
+    const mx2 = (a.x+c.x)/2, my2 = (a.y+c.y)/2, pad = cv.width*0.08;
+    if (titleBox && mx2 >= titleBox.x0 - pad && mx2 <= titleBox.x1 + pad && my2 >= titleBox.y0 - pad && my2 <= titleBox.y1 + pad) {
+      pinch = {title:true, d0:Math.max(1, Math.hypot(a.x-c.x, a.y-c.y)), l0:S.lsize, t0:S.tsize}; return;
+    }
     pinch = {d0:Math.max(1, Math.hypot(a.x-c.x, a.y-c.y)), z0:S.zoom, ix:(m.x-bs.ox)/bs.s, iy:(m.y-bs.oy)/bs.s};
     dirty = true; return;
   }
@@ -893,6 +899,10 @@ cv.addEventListener("pointerdown", e => {
 });
 cv.addEventListener("pointermove", e => {
   if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, toCanvas(e));
+  if (pinch && pinch.title && ptrs.size >= 2) {
+    const [a, c] = [...ptrs.values()], f = Math.hypot(a.x-c.x, a.y-c.y)/pinch.d0;
+    S.lsize = clamp(pinch.l0*f, 0.4, 3); S.tsize = clamp(pinch.t0*f, 0.5, 2.5); setCtl("lsize"); setCtl("tsize"); return;
+  }
   if (pinch && ptrs.size >= 2) {
     const [a, c] = [...ptrs.values()], d = Math.hypot(a.x-c.x, a.y-c.y), m = toPlate({x:(a.x+c.x)/2, y:(a.y+c.y)/2});
     setFraming(pinch.z0*d/pinch.d0, pinch.ix, pinch.iy, m.x, m.y); return;
@@ -951,7 +961,7 @@ function groundUI(){ if (typeof joyUI === "function") requestAnimationFrame(joyU
 groundUI();
 $("fill").addEventListener("input", () => { S.fillAuto = false; }); seg("dir", "dir"); seg("tcolor", "tcolor");
 const pct = v => Math.round(v*100)+"%";
-const fmt = {tsize:pct, nightAmt:pct, beamDir:v=>(v>0?"+":"")+v+"°", fill:pct, zoom:v=>v.toFixed(2)+"×", w:pct, aspect:pct, tilt:v=>v+"°", gain:pct, sens:pct, bloom:pct, dark:v=>v<0 ? "clareia "+Math.round(-v*100)+"%" : Math.round(v*100)+"%", fog:pct, ty:pct};
+const fmt = {lsize:pct, tsize:pct, nightAmt:pct, beamDir:v=>(v>0?"+":"")+v+"°", fill:pct, zoom:v=>v.toFixed(2)+"×", w:pct, aspect:pct, tilt:v=>v+"°", gain:pct, sens:pct, bloom:pct, dark:v=>v<0 ? "clareia "+Math.round(-v*100)+"%" : Math.round(v*100)+"%", fog:pct, ty:pct};
 const rebuild = new Set(["w","aspect","tilt","gain","sens","fill"]);
 function setCtl(key){ $(key).value = S[key]; $(key+"O").textContent = fmt[key](S[key]); }
 Object.keys(fmt).forEach(key => { setCtl(key);
@@ -1348,7 +1358,7 @@ seg("tmode", "tmode", hold);
 $("showTitle").addEventListener("change", e => { S.showTitle = e.target.checked; hold(); });
 /* TEST: everything unlocked while we build. Set to false when the payment/Pro unlock is ready. */
 const PRO_UNLOCKED = true;
-function proUI(){ const pro = PRO_UNLOCKED || S.plan === "pro"; $("proNote").textContent = pro ? "Arraste o nome/logo na prévia para colocar onde quiser." : "Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia). Na versão grátis só aparece a logo do canal."; }
+function proUI(){ const pro = PRO_UNLOCKED || S.plan === "pro"; $("proNote").textContent = pro ? "Arraste o nome/logo na prévia para colocar onde quiser. Com dois dedos em cima dele, aumenta ou diminui." : "Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia). Na versão grátis só aparece a logo do canal."; }
 proUI();
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
