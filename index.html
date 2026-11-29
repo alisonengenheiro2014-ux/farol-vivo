@@ -177,6 +177,9 @@ input[type=range]{accent-color:var(--acc1)}
 .tabs button{flex-direction:column;gap:2px;font-size:11px;min-height:52px}
 .tabs svg{width:22px;height:22px}
 .step{border-radius:20px;padding:16px}
+.ios[data-active-tab="salvar"] .stage{position:static}
+.ios #savePanel{scroll-margin-top:12px}
+.ios #savePanel #live,.ios #savePanel #liveZip{width:100%}
 }
 </style>
 
@@ -333,8 +336,19 @@ input[type=range]{accent-color:var(--acc1)}
         <label class="check"><input type="checkbox" id="showTitle" checked> Mostrar nome/logo no vídeo</label>
       </section>
 
-      <section class="step" data-panel="salvar">
+      <section class="step" id="savePanel" data-panel="salvar">
         <h2>Salvar</h2>
+        <div class="tools" style="justify-content:flex-start">
+          <button class="btn" id="live">Preparar Live Photo para iPhone (teste)</button>
+          <button class="btn main" id="exp">Gerar vídeo</button>
+          <button class="btn" id="png">Salvar imagem acesa</button>
+        </div>
+        <p id="status" role="status"></p>
+        <div class="tools" style="justify-content:flex-start" id="liveReady" hidden>
+          <a class="btn main" id="liveZip" download="FarolAlto-LivePhoto.zip">Baixar ZIP</a>
+          <button class="btn" id="liveShare" hidden>Compartilhar par no iPhone</button>
+        </div>
+        <video id="out" hidden controls playsinline muted loop></video>
         <p id="expInfo">Gera um vídeo de 3 segundos, pronto para tela de bloqueio.</p>
         <div class="plan">
           <label class="lab">Versão (teste: o pagamento ainda não está ligado)</label>
@@ -342,22 +356,13 @@ input[type=range]{accent-color:var(--acc1)}
           <label class="check" id="keepRow"><input type="checkbox" id="keepLogo"> Manter a logo do canal no vídeo</label>
           <div class="tools" style="justify-content:flex-start;margin-top:10px"></div>
         </div>
-        <div class="tools" style="justify-content:flex-start">
-          <button class="btn main" id="live" hidden><!-- volta no app nativo de iPhone -->Salvar como Live Photo (iPhone)</button>
-          <button class="btn main" id="exp">Gerar vídeo</button>
-          <button class="btn" id="png">Salvar imagem acesa</button>
-        </div>
-        <p id="status"></p>
-        <video id="out" hidden controls playsinline muted loop></video>
         <div class="howto">
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
           <ol class="steps2" data-os="ios">
-            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>. Ele vai para o app Fotos.</span></li>
-            <li><b>Transforme em Live Photo</b><span>No app grátis <i>intoLive</i> (App Store): <i>Novo Projeto</i> › escolha o vídeo › <i>Done</i> › salvar como Live Photo.</span></li>
-            <li><b>Use como fundo</b><span>No Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
-            <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
-            <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
+            <li><b>Prepare e baixe o ZIP</b><span>Use o botão “Preparar Live Photo” e depois “Baixar ZIP”. No iPhone, abra o ZIP no app Arquivos.</span></li>
+            <li><b>Salve os dois arquivos juntos</b><span>Na pasta extraída, selecione o JPG e o MOV ao mesmo tempo. Toque em Compartilhar e, se aparecer, em “Salvar 2 Itens”. Confira se o Fotos mostra um único item com o selo LIVE. O botão “Compartilhar par no iPhone” permite testar esse mesmo passo direto do site.</span></li>
+            <li><b>Aplique na tela bloqueada</b><span>Em Ajustes › Imagem de Fundo, adicione a Live Photo, ative o movimento e confirme. Bloqueie e desperte a tela para conferir o farol. Requer iOS 17 ou mais recente.</span></li>
           </ol>
           <ol class="steps2" data-os="sam" hidden>
             <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na Galeria.</span></li>
@@ -1482,10 +1487,23 @@ async function useModel(m){
 }
 $("mgrid").addEventListener("click", e => { const b = e.target.closest(".mcard"); if (!b) return; const m = MODELS.find(x => x.id === b.dataset.id); if (m) useModel(m); });
 /* ---------- tabs ---------- */
+const iosShare = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (iosShare) {
+  document.documentElement.classList.add("ios");
+  $("live").classList.add("main");
+  $("live").textContent = "Preparar Live Photo";
+  $("exp").classList.remove("main");
+  $("exp").textContent = "Gerar vídeo (MP4)";
+}
 function setTab(tab){
+  document.documentElement.dataset.activeTab = tab;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== tab; });
   try { localStorage.setItem("fv_tab", tab); } catch (e) {}
+  if (iosShare && tab === "salvar" && matchMedia("(max-width:760px)").matches) {
+    $("savePanel").scrollIntoView({block:"start"});
+    return;
+  }
   const st = document.querySelector(".steps"); if (st && window.matchMedia("(max-width:760px)").matches) { const y = st.getBoundingClientRect().top + window.scrollY - (document.querySelector(".stage").offsetHeight || 0); if (window.scrollY > y) window.scrollTo({top: Math.max(0, y)}); }
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
@@ -1547,7 +1565,7 @@ async function save(name, blob){
 }
 /* Render every frame offline and encode a regular (non-fragmented) H.264 MP4 with WebCodecs + mp4-muxer.
    Deterministic (no dropped frames) and the format a Live Photo needs. Returns null if the browser can't. */
-async function encodeMP4(EW, EH, fps, seconds, onProg){
+async function encodeMP4(EW, EH, fps, seconds, onProg, frameTime = t => Math.min(t, DUR)){
   if (!window.VideoEncoder || !window.Mp4Muxer) return null;
   const base = {width:EW, height:EH, bitrate:10e6, framerate:fps, avc:{format:"avc"}};
   let cfg = null;
@@ -1560,7 +1578,7 @@ async function encodeMP4(EW, EH, fps, seconds, onProg){
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH; const octx = oc.getContext("2d");
   const N = Math.round(fps*seconds);
   for (let i = 0; i < N; i++) {
-    const t = i/fps; render(octx, EW, EH, Math.min(t, DUR), false, t);
+    const t = i/fps; render(octx, EW, EH, frameTime(t), false, t);
     const vf = new VideoFrame(oc, {timestamp: Math.round(i*1e6/fps), duration: Math.round(1e6/fps)});
     enc.encode(vf, {keyFrame: i % fps === 0}); vf.close();
     if (enc.encodeQueueSize > 4 || i % 8 === 0) { await new Promise(r => setTimeout(r, 0)); if (onProg) onProg(i/N); }
@@ -1572,32 +1590,91 @@ async function encodeMP4(EW, EH, fps, seconds, onProg){
 }
 const canExport = () => S.lights.length > 0 || !!lit;
 const exportSize = () => S.plan === "pro" || PRO_UNLOCKED ? [1080, 1920] : [720, 1280];
-async function shareFiles(files, label){
-  try { if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files, title: "Farol Alto"}); status(label); return true; } }
-  catch (e) { if (e && e.name === "AbortError") { status("Cancelado."); return true; } }
-  for (const f of files) await save(f.name, f);
-  return true;
+// JPG e MOV já são comprimidos. O ZIP usa o método STORE, sem recodificar o par.
+async function zipLivePair(files){
+  const names = new TextEncoder();
+  const local = [], directory = [];
+  let offset = 0, directorySize = 0;
+  const header = (length, signature) => {
+    const data = new DataView(new ArrayBuffer(length));
+    data.setUint32(0, signature, true);
+    return data;
+  };
+  for (const file of files) {
+    const name = names.encode(file.name);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+    crc ^= 0xffffffff;
+    const entry = header(30, 0x04034b50);
+    entry.setUint16(4, 20, true);
+    entry.setUint16(12, 33, true); // DOS: 1980-01-01
+    entry.setUint32(14, crc, true);
+    entry.setUint32(18, bytes.length, true);
+    entry.setUint32(22, bytes.length, true);
+    entry.setUint16(26, name.length, true);
+    const central = header(46, 0x02014b50);
+    central.setUint16(4, 20, true);
+    new Uint8Array(central.buffer, 6, 26).set(new Uint8Array(entry.buffer, 4, 26));
+    central.setUint32(42, offset, true);
+    local.push(entry.buffer, name, bytes);
+    directory.push(central.buffer, name);
+    offset += entry.byteLength + name.length + bytes.length;
+    directorySize += central.byteLength + name.length;
+  }
+  const end = header(22, 0x06054b50);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...local, ...directory, end.buffer], {type:"application/zip"});
 }
+const LIVE_LEN = 2, LIVE_STILL = 1.5;
+const liveFrameTime = t => clamp(0.96 + (t - 0.72)*1.35, 0, DUR);
+let liveFiles = [], liveZipUrl = "";
+$("liveShare").addEventListener("click", async () => {
+  try {
+    await navigator.share({files:liveFiles});
+    status("No Fotos, confira se apareceu um único item com selo LIVE. Se aparecerem dois, tente pelo ZIP.");
+  } catch (e) {
+    if (e?.name !== "AbortError") status("Use “Baixar ZIP” e salve os dois arquivos juntos pelo app Arquivos.");
+  }
+});
 $("live").addEventListener("click", async () => {
+  const btn = $("live"), exp = $("exp");
+  if (exp.disabled) return;
   if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
-  if (!window.LivePhotoMaker) { status("Live Photo indisponível neste navegador. Use “Gerar vídeo” e o plano B."); return; }
-  const btn = $("live"); btn.disabled = true;
+  if (!isSecureContext || !window.LivePhotoMaker || !window.VideoEncoder) {
+    status("Este navegador precisa de HTTPS e de suporte a exportação H.264. Você pode preparar o ZIP também no computador.");
+    return;
+  }
+  btn.disabled = exp.disabled = true;
+  $("liveReady").hidden = true;
+  $("liveZip").removeAttribute("href");
+  if (liveZipUrl) URL.revokeObjectURL(liveZipUrl);
+  liveZipUrl = "";
+  liveFiles = [];
   try {
     const [EW, EH] = exportSize();
     status("Criando a Live Photo… 0%");
-    const mp4 = await encodeMP4(EW, EH, 30, EXPORT_LEN, p => status("Criando a Live Photo… " + Math.round(p*100) + "%"));
-    if (!mp4) { status("Este navegador não gera MP4 (precisa de Safari 16.4+ ou Chrome recente). Use “Gerar vídeo” e o plano B."); return; }
-    /* key photo = the lit car (what the lock screen shows at rest) */
-    const kc = document.createElement("canvas"); kc.width = EW; kc.height = EH; render(kc.getContext("2d"), EW, EH, DUR, false, DUR);
+    const mp4 = await encodeMP4(EW, EH, 30, LIVE_LEN, p => status("Criando a Live Photo… " + Math.round(p*100) + "%"), liveFrameTime);
+    if (!mp4) { status("O codificador H.264 está indisponível. Tente preparar o ZIP em outro navegador."); return; }
+    const kc = document.createElement("canvas"); kc.width = EW; kc.height = EH;
+    render(kc.getContext("2d"), EW, EH, liveFrameTime(LIVE_STILL), false, LIVE_STILL);
     const keyJpg = await new Promise(r => kc.toBlob(r, "image/jpeg", 0.95));
-    const live = await LivePhotoMaker.makeLivePhoto(new File([mp4], "farol-alto.mp4", {type: "video/mp4"}), {stillTime: Math.min(EXPORT_LEN - 0.2, 2.8), photo: keyJpg});
-    const base = "FarolAlto_" + Date.now().toString(36).toUpperCase();
-    const files = [new File([live.photo], base + ".JPG", {type: "image/jpeg"}), new File([live.video], base + ".MOV", {type: "video/quicktime"})];
-    const v = $("out"); v.src = URL.createObjectURL(mp4); v.hidden = false; v.play().catch(() => {});
-    status("Live Photo pronta. Toque em “Salvar 2 itens” para ir para o Fotos.");
-    await shareFiles(files, "Pronto: veja no app Fotos se apareceu o selo LIVE.");
+    if (!keyJpg) throw new Error("não consegui gerar a foto de capa");
+    const live = await LivePhotoMaker.makeLivePhoto(mp4, {stillTime:LIVE_STILL, photo:keyJpg});
+    liveFiles = [new File([live.photo], "FarolAlto.JPG", {type:"image/jpeg"}), new File([live.video], "FarolAlto.MOV", {type:"video/quicktime"})];
+    liveZipUrl = URL.createObjectURL(await zipLivePair(liveFiles));
+    $("liveZip").href = liveZipUrl;
+    $("liveShare").hidden = !(iosShare && navigator.share && navigator.canShare?.({files:liveFiles}));
+    $("liveReady").hidden = false;
+    status("Arquivos pareados prontos. Baixe o ZIP ou, se disponível, compartilhe o par.");
   } catch (e) { status("Não deu para criar a Live Photo: " + ((e && e.message) || e)); }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = exp.disabled = false; }
 });
 function pickMime(){
   if (!window.MediaRecorder) return null;
