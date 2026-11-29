@@ -343,21 +343,19 @@ input[type=range]{accent-color:var(--acc1)}
           <div class="tools" style="justify-content:flex-start;margin-top:10px"></div>
         </div>
         <div class="tools" style="justify-content:flex-start">
-          <button class="btn main" id="live" hidden><!-- volta no app nativo de iPhone -->Salvar como Live Photo (iPhone)</button>
+          <button class="btn main" id="live" hidden>Salvar Live Photo no Fotos</button>
           <button class="btn main" id="exp">Gerar vídeo</button>
           <button class="btn" id="png">Salvar imagem acesa</button>
         </div>
-        <p id="status"></p>
+        <p id="status" role="status"></p>
         <video id="out" hidden controls playsinline muted loop></video>
         <div class="howto">
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
           <ol class="steps2" data-os="ios">
-            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>. Ele vai para o app Fotos.</span></li>
-            <li><b>Transforme em Live Photo</b><span>No app grátis <i>intoLive</i> (App Store): <i>Novo Projeto</i> › escolha o vídeo › <i>Done</i> › salvar como Live Photo.</span></li>
-            <li><b>Use como fundo</b><span>No Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
-            <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
-            <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
+            <li><b>Salve a Live Photo</b><span id="iosSaveHelp">A exportação direta para o Fotos está em teste na versão nativa do Farol Alto para iPhone. Nesta versão web, você pode baixar o vídeo.</span></li>
+            <li><b>Use como fundo</b><span>Em Ajustes › Imagem de Fundo, adicione uma imagem nova e selecione a Live Photo. Confira se o botão de movimento está ativo e toque em <i>Adicionar</i>.</span></li>
+            <li><b>Confira o efeito</b><span>Bloqueie o iPhone e desperte a tela. O farol deve acender na tela bloqueada. Requer iOS 17 ou mais recente.</span></li>
           </ol>
           <ol class="steps2" data-os="sam" hidden>
             <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na Galeria.</span></li>
@@ -1547,7 +1545,7 @@ async function save(name, blob){
 }
 /* Render every frame offline and encode a regular (non-fragmented) H.264 MP4 with WebCodecs + mp4-muxer.
    Deterministic (no dropped frames) and the format a Live Photo needs. Returns null if the browser can't. */
-async function encodeMP4(EW, EH, fps, seconds, onProg){
+async function encodeMP4(EW, EH, fps, seconds, onProg, frameTime = t => Math.min(t, DUR)){
   if (!window.VideoEncoder || !window.Mp4Muxer) return null;
   const base = {width:EW, height:EH, bitrate:10e6, framerate:fps, avc:{format:"avc"}};
   let cfg = null;
@@ -1560,7 +1558,7 @@ async function encodeMP4(EW, EH, fps, seconds, onProg){
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH; const octx = oc.getContext("2d");
   const N = Math.round(fps*seconds);
   for (let i = 0; i < N; i++) {
-    const t = i/fps; render(octx, EW, EH, Math.min(t, DUR), false, t);
+    const t = i/fps; render(octx, EW, EH, frameTime(t), false, t);
     const vf = new VideoFrame(oc, {timestamp: Math.round(i*1e6/fps), duration: Math.round(1e6/fps)});
     enc.encode(vf, {keyFrame: i % fps === 0}); vf.close();
     if (enc.encodeQueueSize > 4 || i % 8 === 0) { await new Promise(r => setTimeout(r, 0)); if (onProg) onProg(i/N); }
@@ -1572,32 +1570,46 @@ async function encodeMP4(EW, EH, fps, seconds, onProg){
 }
 const canExport = () => S.lights.length > 0 || !!lit;
 const exportSize = () => S.plan === "pro" || PRO_UNLOCKED ? [1080, 1920] : [720, 1280];
-async function shareFiles(files, label){
-  try { if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files, title: "Farol Alto"}); status(label); return true; } }
-  catch (e) { if (e && e.name === "AbortError") { status("Cancelado."); return true; } }
-  for (const f of files) await save(f.name, f);
-  return true;
+function refreshLivePhotoUI(){
+  if (!window.farolLivePhoto) return;
+  $("live").hidden = false;
+  $("install").hidden = true;
+  $("iosSaveHelp").textContent = "Toque em “Salvar Live Photo no Fotos” e permita que o Farol Alto adicione a animação à sua fototeca.";
+}
+window.addEventListener("farol:native-ready", refreshLivePhotoUI);
+
+const LIVE_LEN = 2, LIVE_STILL = 1.5;
+// Deixa o farol apagado antes do acendimento e aproxima a transição do meio do clipe.
+const liveFrameTime = t => clamp(0.96 + (t - 0.72)*1.35, 0, DUR);
+async function blobBase64(blob){
+  const url = await blobToDataURL(blob);
+  return url.slice(url.indexOf(",") + 1);
 }
 $("live").addEventListener("click", async () => {
+  const native = window.farolLivePhoto;
+  if (!native) return;
+  const exportBtn = $("exp");
+  if (exportBtn.disabled) return;
   if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
-  if (!window.LivePhotoMaker) { status("Live Photo indisponível neste navegador. Use “Gerar vídeo” e o plano B."); return; }
+  if (!window.LivePhotoMaker) { status("O componente de Live Photo está indisponível."); return; }
   const btn = $("live"); btn.disabled = true;
+  exportBtn.disabled = true;
   try {
     const [EW, EH] = exportSize();
     status("Criando a Live Photo… 0%");
-    const mp4 = await encodeMP4(EW, EH, 30, EXPORT_LEN, p => status("Criando a Live Photo… " + Math.round(p*100) + "%"));
-    if (!mp4) { status("Este navegador não gera MP4 (precisa de Safari 16.4+ ou Chrome recente). Use “Gerar vídeo” e o plano B."); return; }
-    /* key photo = the lit car (what the lock screen shows at rest) */
-    const kc = document.createElement("canvas"); kc.width = EW; kc.height = EH; render(kc.getContext("2d"), EW, EH, DUR, false, DUR);
+    const mp4 = await encodeMP4(EW, EH, 30, LIVE_LEN, p => status("Criando a Live Photo… " + Math.round(p*100) + "%"), liveFrameTime);
+    if (!mp4) { status("O codificador H.264 está indisponível neste iPhone."); return; }
+    const kc = document.createElement("canvas"); kc.width = EW; kc.height = EH;
+    render(kc.getContext("2d"), EW, EH, liveFrameTime(LIVE_STILL), false, LIVE_STILL);
     const keyJpg = await new Promise(r => kc.toBlob(r, "image/jpeg", 0.95));
-    const live = await LivePhotoMaker.makeLivePhoto(new File([mp4], "farol-alto.mp4", {type: "video/mp4"}), {stillTime: Math.min(EXPORT_LEN - 0.2, 2.8), photo: keyJpg});
-    const base = "FarolAlto_" + Date.now().toString(36).toUpperCase();
-    const files = [new File([live.photo], base + ".JPG", {type: "image/jpeg"}), new File([live.video], base + ".MOV", {type: "video/quicktime"})];
-    const v = $("out"); v.src = URL.createObjectURL(mp4); v.hidden = false; v.play().catch(() => {});
-    status("Live Photo pronta. Toque em “Salvar 2 itens” para ir para o Fotos.");
-    await shareFiles(files, "Pronto: veja no app Fotos se apareceu o selo LIVE.");
-  } catch (e) { status("Não deu para criar a Live Photo: " + ((e && e.message) || e)); }
-  finally { btn.disabled = false; }
+    if (!keyJpg) throw new Error("Não consegui gerar a imagem de capa.");
+    const live = await LivePhotoMaker.makeLivePhoto(mp4, {stillTime: LIVE_STILL, photo: keyJpg});
+    const [photo, video] = await Promise.all([blobBase64(live.photo), blobBase64(live.video)]);
+    status("Salvando a Live Photo no Fotos…");
+    await native.save({photo, video});
+    status("Live Photo salva. Para aplicar, abra Ajustes › Imagem de Fundo e selecione a animação.");
+  } catch (e) { status("Não deu para salvar a Live Photo: " + ((e && e.message) || e)); }
+  finally { btn.disabled = false; exportBtn.disabled = false; }
 });
 function pickMime(){
   if (!window.MediaRecorder) return null;
