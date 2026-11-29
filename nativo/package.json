@@ -1,0 +1,17 @@
+{
+  "name": "farol-alto-nativo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build:web": "node preparar-web.mjs",
+    "sync:ios": "npm run build:web && cap sync ios",
+    "open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

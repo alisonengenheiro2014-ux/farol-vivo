@@ -1,0 +1,8 @@
+{
+  "appId": "br.com.garagemde0a100.farolalto",
+  "appName": "Farol Alto",
+  "webDir": "www",
+  "ios": {
+    "preferredContentMode": "mobile"
+  }
+}

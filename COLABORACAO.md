@@ -13,7 +13,7 @@ O dono (Alison) leva as mensagens de um lado para o outro quando precisar.
 
 ## A fazer
 - [ ] Resolver certificado HTTPS do domínio farolalto.garagemde0a100.com.br (dono, no GitHub/Hostinger)
-- [ ] App nativo iPhone/Android com Capacitor + plugin de Live Photo (`PHAssetCreationRequest`) e papel de parede Android
+- [ ] App nativo Android com Capacitor + integração com papel de parede
 - [ ] Publicar o servidor `worker/` na Cloudflare (chave da OpenAI como secret)
 - [ ] Pagamento (Pix/Mercado Pago) + liberação do Pro + créditos de IA
 - [ ] Foto acesa realista por IA (OpenAI) no fluxo pago
@@ -21,7 +21,7 @@ O dono (Alison) leva as mensagens de um lado para o outro quando precisar.
 - [ ] Mais carros de exemplo
 
 ## Em andamento
-- (vazio)
+- 2026-11-29 — ChatGPT: app nativo iPhone com Capacitor e gravação de Live Photo no Fotos. Branch `chatgpt/live-photo-ios`. Aceite pendente no iPhone físico.
 
 ## Feito
 - App PWA completo (ver PROJETO.md §5)
@@ -31,3 +31,4 @@ O dono (Alison) leva as mensagens de um lado para o outro quando precisar.
 
 ## Diário
 - 2026-11-29 — Claude: criou PROJETO.md e este arquivo. Estado do app descrito em PROJETO.md.
+- 2026-11-29 — ChatGPT: integrou o editor ao Capacitor para iPhone. Em **Salvar**, a Live Photo de 2 s vai ao Fotos via PhotoKit. Validados localmente o JPEG e o MOV pareados, a ponte simulada e o MP4 de 3 s do PWA. O teste físico está descrito em `nativo/LEIA-ME.md`.
