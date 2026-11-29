@@ -33,7 +33,8 @@ const AI = {key:"", visionModel:"gpt-5-mini", imageModel:"gpt-image-2", quality:
 try { Object.assign(AI, JSON.parse(localStorage.getItem("fv_ai") || "{}")); } catch (e) {}
 function saveAI(){ try { localStorage.setItem("fv_ai", JSON.stringify(AI)); } catch (e) {} }
 function aiReady(){ return !!AI.key; }
-function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = !aiReady(); $("genLit").hidden = !aiReady(); $("aiKeyState").textContent = aiReady() ? "Chave salva neste aparelho." : "Sem chave: a IA fica desligada (o resto do app funciona)."; }
+function needKey(){ if (aiReady()) return false; setTip("Para usar a IA, coloque sua chave da OpenAI em “IA (teste do dono)”, no fim da página.", 6000); const k = document.getElementById("aiKey"); k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
+function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = aiReady() ? "Chave salva neste aparelho." : "Sem chave: a IA fica desligada (o resto do app funciona)."; }
 async function openaiJSON(prompt, blob){
   const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
   const resp = await fetch("https://api.openai.com/v1/chat/completions", {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + AI.key},
@@ -89,7 +90,7 @@ async function genLit(){
     $("litStatus").textContent = "Não deu para gerar: " + ((e && e.message) || "erro") ; setTip("Não deu para gerar a foto acesa.", 4000);
   } finally { aiBusy = false; btn.disabled = false; }
 }
-$("genLit").addEventListener("click", genLit);
+$("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });
 function applyAI(r){''')
 # lit kinds: uploaded photo (image space) vs AI result (plate space, tied to the framing)
 body = R(body, '  if (lit) paintPlate(lit, lctx);',
@@ -116,7 +117,7 @@ body = R(body, '      <p class="note">O exemplo é a foto do seu Civic. Nada é 
       </section>
       <p class="note">Sem a chave, nada sai do seu aparelho. Com a IA ligada, a foto vai para a OpenAI para análise e geração.</p>''')
 body = R(body, '$("detect").addEventListener("click", detectAI);',
-'''$("detect").addEventListener("click", detectAI);
+'''$("detect").addEventListener("click", () => { if (!needKey()) detectAI(); });
 $("aiKey").value = AI.key; $("aiVision").value = AI.visionModel; $("aiImage").value = AI.imageModel;
 document.querySelectorAll("#aiQ button").forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.v === AI.quality)));
 $("aiQ").addEventListener("click", e => { const bt = e.target.closest("button"); if (!bt) return; AI.quality = bt.dataset.v; document.querySelectorAll("#aiQ button").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); saveAI(); });
@@ -166,7 +167,7 @@ json.dump({"name":"Farol Alto","short_name":"Farol Alto","description":"Tela de 
            "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},
           open(os.path.join(OUT, 'manifest.webmanifest'), 'w'), ensure_ascii=False, indent=1)
 open(os.path.join(OUT, 'sw.js'), 'w').write('''/* Farol Alto service worker: app shell offline, always try the network first for the page so updates arrive */
-const C = "farolalto-v2";
+const C = "farolalto-v3";
 const SHELL = ["./", "index.html", "demo.jpg", "logo.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

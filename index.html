@@ -777,7 +777,8 @@ const AI = {key:"", visionModel:"gpt-5-mini", imageModel:"gpt-image-2", quality:
 try { Object.assign(AI, JSON.parse(localStorage.getItem("fv_ai") || "{}")); } catch (e) {}
 function saveAI(){ try { localStorage.setItem("fv_ai", JSON.stringify(AI)); } catch (e) {} }
 function aiReady(){ return !!AI.key; }
-function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = !aiReady(); $("genLit").hidden = !aiReady(); $("aiKeyState").textContent = aiReady() ? "Chave salva neste aparelho." : "Sem chave: a IA fica desligada (o resto do app funciona)."; }
+function needKey(){ if (aiReady()) return false; setTip("Para usar a IA, coloque sua chave da OpenAI em “IA (teste do dono)”, no fim da página.", 6000); const k = document.getElementById("aiKey"); k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
+function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = aiReady() ? "Chave salva neste aparelho." : "Sem chave: a IA fica desligada (o resto do app funciona)."; }
 async function openaiJSON(prompt, blob){
   const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
   const resp = await fetch("https://api.openai.com/v1/chat/completions", {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + AI.key},
@@ -852,7 +853,7 @@ async function genLit(){
     $("litStatus").textContent = "Não deu para gerar: " + ((e && e.message) || "erro") ; setTip("Não deu para gerar a foto acesa.", 4000);
   } finally { aiBusy = false; btn.disabled = false; }
 }
-$("genLit").addEventListener("click", genLit);
+$("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });
 function applyAI(r){
   if (!r || r.car_found === false || !Array.isArray(r.headlights) || !r.headlights.length) {
     const why = (r && Array.isArray(r.issues) && r.issues.length) ? " " + r.issues.map(String).join(" ") : "";
@@ -891,7 +892,7 @@ function autoFrameBox(bx){
   S.zoom = s/cover; S.panX = (ox - PW/2 + iw*s/2)/PW; S.panY = (oy - PH/2 + ih*s/2)/PH;
   setCtl("zoom"); plateDirty = true; dirty = true; return true;
 }
-$("detect").addEventListener("click", detectAI);
+$("detect").addEventListener("click", () => { if (!needKey()) detectAI(); });
 $("aiKey").value = AI.key; $("aiVision").value = AI.visionModel; $("aiImage").value = AI.imageModel;
 document.querySelectorAll("#aiQ button").forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.v === AI.quality)));
 $("aiQ").addEventListener("click", e => { const bt = e.target.closest("button"); if (!bt) return; AI.quality = bt.dataset.v; document.querySelectorAll("#aiQ button").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); saveAI(); });
