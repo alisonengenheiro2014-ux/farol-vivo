@@ -177,6 +177,9 @@ input[type=range]{accent-color:var(--acc1)}
 .tabs button{flex-direction:column;gap:2px;font-size:11px;min-height:52px}
 .tabs svg{width:22px;height:22px}
 .step{border-radius:20px;padding:16px}
+.ios[data-active-tab="salvar"] .stage{position:static}
+.ios #savePanel{scroll-margin-top:12px}
+.ios #savePanel #live,.ios #savePanel #liveZip{width:100%}
 }
 </style>
 
@@ -333,15 +336,8 @@ input[type=range]{accent-color:var(--acc1)}
         <label class="check"><input type="checkbox" id="showTitle" checked> Mostrar nome/logo no vídeo</label>
       </section>
 
-      <section class="step" data-panel="salvar">
+      <section class="step" id="savePanel" data-panel="salvar">
         <h2>Salvar</h2>
-        <p id="expInfo">Gera um vídeo de 3 segundos, pronto para tela de bloqueio.</p>
-        <div class="plan">
-          <label class="lab">Versão (teste: o pagamento ainda não está ligado)</label>
-          <div class="seg" id="plan"><button data-v="free">Grátis</button><button data-v="pro">Pro</button></div>
-          <label class="check" id="keepRow"><input type="checkbox" id="keepLogo"> Manter a logo do canal no vídeo</label>
-          <div class="tools" style="justify-content:flex-start;margin-top:10px"></div>
-        </div>
         <div class="tools" style="justify-content:flex-start">
           <button class="btn" id="live">Preparar Live Photo para iPhone (teste)</button>
           <button class="btn main" id="exp">Gerar vídeo</button>
@@ -349,15 +345,22 @@ input[type=range]{accent-color:var(--acc1)}
         </div>
         <p id="status" role="status"></p>
         <div class="tools" style="justify-content:flex-start" id="liveReady" hidden>
-          <button class="btn main" id="liveShare" hidden>Compartilhar par no iPhone</button>
-          <a class="btn" id="liveZip" download="FarolAlto-LivePhoto.zip">Baixar ZIP</a>
+          <a class="btn main" id="liveZip" download="FarolAlto-LivePhoto.zip">Baixar ZIP</a>
+          <button class="btn" id="liveShare" hidden>Compartilhar par no iPhone</button>
         </div>
         <video id="out" hidden controls playsinline muted loop></video>
+        <p id="expInfo">Gera um vídeo de 3 segundos, pronto para tela de bloqueio.</p>
+        <div class="plan">
+          <label class="lab">Versão (teste: o pagamento ainda não está ligado)</label>
+          <div class="seg" id="plan"><button data-v="free">Grátis</button><button data-v="pro">Pro</button></div>
+          <label class="check" id="keepRow"><input type="checkbox" id="keepLogo"> Manter a logo do canal no vídeo</label>
+          <div class="tools" style="justify-content:flex-start;margin-top:10px"></div>
+        </div>
         <div class="howto">
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
           <ol class="steps2" data-os="ios">
-            <li><b>Prepare e baixe o ZIP</b><span>Toque em “Preparar Live Photo para iPhone” e depois em “Baixar ZIP”. No iPhone, abra o ZIP no app Arquivos.</span></li>
+            <li><b>Prepare e baixe o ZIP</b><span>Use o botão “Preparar Live Photo” e depois “Baixar ZIP”. No iPhone, abra o ZIP no app Arquivos.</span></li>
             <li><b>Salve os dois arquivos juntos</b><span>Na pasta extraída, selecione o JPG e o MOV ao mesmo tempo. Toque em Compartilhar e, se aparecer, em “Salvar 2 Itens”. Confira se o Fotos mostra um único item com o selo LIVE. O botão “Compartilhar par no iPhone” permite testar esse mesmo passo direto do site.</span></li>
             <li><b>Aplique na tela bloqueada</b><span>Em Ajustes › Imagem de Fundo, adicione a Live Photo, ative o movimento e confirme. Bloqueie e desperte a tela para conferir o farol. Requer iOS 17 ou mais recente.</span></li>
           </ol>
@@ -1484,10 +1487,23 @@ async function useModel(m){
 }
 $("mgrid").addEventListener("click", e => { const b = e.target.closest(".mcard"); if (!b) return; const m = MODELS.find(x => x.id === b.dataset.id); if (m) useModel(m); });
 /* ---------- tabs ---------- */
+const iosShare = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (iosShare) {
+  document.documentElement.classList.add("ios");
+  $("live").classList.add("main");
+  $("live").textContent = "Preparar Live Photo";
+  $("exp").classList.remove("main");
+  $("exp").textContent = "Gerar vídeo (MP4)";
+}
 function setTab(tab){
+  document.documentElement.dataset.activeTab = tab;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
   document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== tab; });
   try { localStorage.setItem("fv_tab", tab); } catch (e) {}
+  if (iosShare && tab === "salvar" && matchMedia("(max-width:760px)").matches) {
+    $("savePanel").scrollIntoView({block:"start"});
+    return;
+  }
   const st = document.querySelector(".steps"); if (st && window.matchMedia("(max-width:760px)").matches) { const y = st.getBoundingClientRect().top + window.scrollY - (document.querySelector(".stage").offsetHeight || 0); if (window.scrollY > y) window.scrollTo({top: Math.max(0, y)}); }
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
@@ -1618,7 +1634,6 @@ async function zipLivePair(files){
 }
 const LIVE_LEN = 2, LIVE_STILL = 1.5;
 const liveFrameTime = t => clamp(0.96 + (t - 0.72)*1.35, 0, DUR);
-const iosShare = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 let liveFiles = [], liveZipUrl = "";
 $("liveShare").addEventListener("click", async () => {
   try {
