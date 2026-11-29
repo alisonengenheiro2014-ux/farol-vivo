@@ -16,3 +16,9 @@ estilos Neblina (BMW) e Fachos (Audi), filtro noite regulável, pinça para zoom
 1. (feito) App publicado no GitHub Pages.
 2. Servidor de créditos (Cloudflare Workers + banco), chave da OpenAI só no servidor, compra por Pix, Pro liberado pelo servidor.
 3. Depois: versão que gera carros; app de loja com Live Photo direto.
+
+## Onde mexer agora
+- `index.html` (raiz) é a versão atual do app. As mudanças são feitas direto nele.
+  A pasta `fontes/` guarda os arquivos da primeira versão (protótipo) e o mapa de luz medido.
+- `worker/` é o servidor (Cloudflare Worker): chave da OpenAI escondida, código do dono, planos e créditos.
+  Veja `worker/LEIA-ME.md` para instalar.

@@ -47,6 +47,9 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+h3.sub{font:800 18px/1.1 "Barlow Condensed",sans-serif;margin:16px 0 4px;color:var(--ice2)}
+pre.codes{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace;background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0 0;color:#cfd3d8}
+pre.codes:empty{display:none}
 [hidden]{display:none!important}
 .install{font-size:14px;color:var(--ice2);background:#15171a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0}
 input[type=password]{width:100%;font:16px Barlow,sans-serif;color:var(--ink);background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:11px 12px}
@@ -234,20 +237,38 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         </details>
       </section>
       <section class="step">
-        <h2><b>⚙</b>IA (teste do dono)</h2>
-        <p>Só para testes: a chave da OpenAI fica guardada apenas neste aparelho. Na versão paga, a chave fica no nosso servidor e o cliente usa créditos.</p>
-        <label class="lab" for="aiKey">Chave da API da OpenAI</label>
-        <input type="password" id="aiKey" autocomplete="off" placeholder="sk-...">
-        <div class="pair">
-          <div><label class="lab" for="aiVision">Modelo que lê a foto</label><input type="text" id="aiVision"></div>
-          <div><label class="lab" for="aiImage">Modelo que gera a foto acesa</label><input type="text" id="aiImage"></div>
-        </div>
-        <label class="lab">Qualidade da foto acesa</label>
-        <div class="seg" id="aiQ"><button data-v="low">Baixa (mais barata)</button><button data-v="medium">Média</button><button data-v="high">Alta (mais cara)</button></div>
-        <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn main" id="aiSave">Salvar</button><button class="btn" id="aiForget">Apagar chave</button></div>
+        <h2><b>⚙</b>Acesso à IA</h2>
+        <p>Digite seu código de acesso (Pro, Super Pro ou do dono). A IA roda no servidor do Farol Alto: nenhuma chave fica no aparelho.</p>
+        <label class="lab" for="aiCode">Código de acesso</label>
+        <input type="password" id="aiCode" autocomplete="off" placeholder="FA-XXXX-XXXX">
+        <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn main" id="codeSave">Entrar</button><button class="btn" id="codeOut">Sair</button></div>
         <p class="hint2" id="aiKeyState"></p>
+        <div id="ownerBox" hidden>
+          <label class="lab">Qualidade da foto acesa (só o dono escolhe)</label>
+          <div class="seg" id="aiQ"><button data-v="low">Baixa (mais barata)</button><button data-v="medium">Média</button><button data-v="high">Alta (mais cara)</button></div>
+          <h3 class="sub">Criar código para cliente</h3>
+          <div class="seg" id="newPlan"><button data-v="pro" aria-pressed="true">Pro</button><button data-v="superpro" aria-pressed="false">Super Pro</button></div>
+          <div class="pair">
+            <div><label class="lab" for="newCredits">Créditos de IA</label><input type="text" id="newCredits" inputmode="numeric" value="5"></div>
+            <div><label class="lab" for="newNote">Anotação (nome, Pix…)</label><input type="text" id="newNote" maxlength="120" placeholder="Ex.: João, Pix 29/11"></div>
+          </div>
+          <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn main" id="makeCode">Criar código</button><button class="btn" id="listCodes">Ver códigos</button></div>
+          <pre class="codes" id="adminOut"></pre>
+        </div>
+        <details class="mini"><summary>Modo desenvolvedor (chave própria da OpenAI)</summary>
+          <p>Só para testes sem o servidor. A chave fica salva apenas neste aparelho.</p>
+          <label class="lab" for="aiKey">Chave da API da OpenAI</label>
+          <input type="password" id="aiKey" autocomplete="off" placeholder="sk-...">
+          <div class="pair">
+            <div><label class="lab" for="aiVision">Modelo que lê a foto</label><input type="text" id="aiVision"></div>
+            <div><label class="lab" for="aiImage">Modelo que gera a foto acesa</label><input type="text" id="aiImage"></div>
+          </div>
+          <label class="lab" for="aiServer">Endereço do servidor</label>
+          <input type="text" id="aiServer" autocomplete="off" placeholder="https://farol-alto-api.SEU-USUARIO.workers.dev">
+          <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="aiSave">Salvar</button><button class="btn" id="aiForget">Apagar chave</button></div>
+        </details>
       </section>
-      <p class="note">Sem a chave, nada sai do seu aparelho. Com a IA ligada, a foto vai para a OpenAI para análise e geração.</p>
+      <p class="note">Sem a IA, nada sai do seu aparelho. Com a IA, a foto vai para o servidor do Farol Alto e para a OpenAI, só para análise e geração.</p>
     </div>
   </div>
 </div>
@@ -774,14 +795,34 @@ $("fit").addEventListener("click", () => {
 let sampleFn = null, lastBox = null;
 /* OpenAI (test mode): the key is typed by the owner and kept only on this device.
    In the paid version the key lives on our server and the app spends credits instead. */
-const AI = {key:"", visionModel:"gpt-5-mini", imageModel:"gpt-image-2", quality:"medium"};
+/* Endereço do servidor (Cloudflare Worker). Fica vazio até o Worker ser publicado. */
+const API_DEFAULT = "";
+const AI = {key:"", code:"", server:"", visionModel:"gpt-5-mini", imageModel:"gpt-image-2", quality:"medium"};
+let account = null;
 try { Object.assign(AI, JSON.parse(localStorage.getItem("fv_ai") || "{}")); } catch (e) {}
 function saveAI(){ try { localStorage.setItem("fv_ai", JSON.stringify(AI)); } catch (e) {} }
-function aiReady(){ return !!AI.key; }
-function needKey(){ if (aiReady()) return false; setTip("Para usar a IA, coloque sua chave da OpenAI em “IA (teste do dono)”, no fim da página.", 6000); const k = document.getElementById("aiKey"); k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
-function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = aiReady() ? "Chave salva neste aparelho." : "Sem chave: a IA fica desligada (o resto do app funciona)."; }
+const apiBase = () => (AI.server || API_DEFAULT).trim().replace(/\/+$/, "");
+const serverMode = () => !!(AI.code && apiBase());
+function aiReady(){ return serverMode() || !!AI.key; }
+async function api(path, body){
+  const resp = await fetch(apiBase() + path, {method: body ? "POST" : "GET", headers: {"Content-Type":"application/json", "Authorization":"Bearer " + AI.code}, body: body ? JSON.stringify(body) : undefined});
+  const j = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw {code: (j.error && j.error.code) || ("http_" + resp.status), message: (j.error && j.error.message) || ("Servidor respondeu " + resp.status)};
+  if (j.account) setAccount(j.account);
+  return j;
+}
+const blobToDataURL = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+function setAccount(a){
+  account = a;
+  if (a && a.hd) { S.plan = "pro"; document.querySelectorAll("#plan button").forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.v === "pro"))); planUI && planUI(); }
+  $("ownerBox").hidden = !(a && a.owner);
+  refreshAIUI();
+}
+function needKey(){ if (aiReady()) return false; setTip("Para usar a IA, digite seu código de acesso em “Acesso à IA”, no fim da página.", 6000); const k = document.getElementById("aiCode"); k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
+function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = serverMode() ? (account ? `Conectado: plano ${account.planName}, créditos de IA: ${account.credits}.` : "Código salvo. Conectando ao servidor…") : AI.key ? "Modo desenvolvedor: usando a chave própria da OpenAI." : AI.code && !apiBase() ? "Código salvo, mas o servidor ainda não foi configurado." : "Sem código: a IA fica desligada (o resto do app funciona)."; }
 async function openaiJSON(prompt, blob){
-  const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+  const url = await blobToDataURL(blob);
+  if (serverMode()) return (await api("/api/detect", {image: url})).result;
   const resp = await fetch("https://api.openai.com/v1/chat/completions", {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + AI.key},
     body: JSON.stringify({model: AI.visionModel, response_format:{type:"json_object"},
       messages:[{role:"user", content:[{type:"text", text: prompt}, {type:"image_url", image_url:{url, detail:"high"}}]}]})});
@@ -814,7 +855,7 @@ async function detectAI(){
     const r = await openaiJSON(AI_PROMPT, blob);
     applyAI(r);
   } catch (e) {
-    const msg = ({bad_key:"Chave da OpenAI recusada. Confira em “IA (teste)”.", rate_limited:"Limite ou saldo da OpenAI atingido. Tente mais tarde ou marque na mão.", invalid_json:"A IA não respondeu direito. Toque em “Detectar faróis com IA” de novo."}[e && e.code] || "Não deu para analisar agora (" + ((e && e.message) || "erro") + "). Marque os faróis tocando neles.");
+    const msg = ({bad_code:"Código de acesso inválido. Confira em “Acesso à IA”.", bad_key:"Chave da OpenAI recusada. Confira no modo desenvolvedor.", rate_limited:"Limite ou saldo da OpenAI atingido. Tente mais tarde ou marque na mão.", invalid_json:"A IA não respondeu direito. Toque em “Detectar faróis com IA” de novo."}[e && e.code] || "Não deu para analisar agora (" + ((e && e.message) || "erro") + "). Marque os faróis tocando neles.");
     $("aiStatus").textContent = msg; setTip(msg, 5000);
 
   } finally { aiBusy = false; $("detect").disabled = false; }
@@ -837,12 +878,18 @@ async function genLit(){
     const blob = await new Promise(res => src2.toBlob(res, "image/png"));
     const night = S.nightAmt > 0.2 ? " The scene must stay a dark night scene." : "";
     const prompt = "Edit this photo. Keep EVERYTHING exactly the same: the same car, color, wheels, plate, stickers, body kit, reflections, background, framing, camera angle and composition. The ONLY change: switch on the car's front headlights as if they were really turned on at night - bright white LED light coming from inside the headlight lenses, following the real shape of this car's headlights (if it has angel-eye rings, light the rings; if the lenses are tinted, the light still shines through), a soft glow around them and a soft light beam lighting the ground and the mist in front of the car." + night + " Do not add text, logos, people or other cars.";
-    const fd = new FormData(); fd.append("model", AI.imageModel); fd.append("image", blob, "carro.png"); fd.append("prompt", prompt);
-    fd.append("size", GW + "x" + GH); fd.append("quality", AI.quality); fd.append("n", "1");
-    const resp = await fetch("https://api.openai.com/v1/images/edits", {method:"POST", headers:{"Authorization":"Bearer " + AI.key}, body: fd});
-    const j = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw {message: j.error && j.error.message || ("HTTP " + resp.status)};
-    const b64 = j.data && j.data[0] && j.data[0].b64_json; if (!b64) throw {message:"A IA não devolveu imagem."};
+    let b64;
+    if (serverMode()) {
+      b64 = (await api("/api/lit", {image: await blobToDataURL(blob), night: S.nightAmt > 0.2, quality: AI.quality})).b64;
+    } else {
+      const fd = new FormData(); fd.append("model", AI.imageModel); fd.append("image", blob, "carro.png"); fd.append("prompt", prompt);
+      fd.append("size", GW + "x" + GH); fd.append("quality", AI.quality); fd.append("n", "1");
+      const resp = await fetch("https://api.openai.com/v1/images/edits", {method:"POST", headers:{"Authorization":"Bearer " + AI.key}, body: fd});
+      const j = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw {message: j.error && j.error.message || ("HTTP " + resp.status)};
+      b64 = j.data && j.data[0] && j.data[0].b64_json;
+    }
+    if (!b64) throw {message:"A IA não devolveu imagem."};
     const out = new Image(); await new Promise((res, rej) => { out.onload = res; out.onerror = rej; out.src = "data:image/png;base64," + b64; });
     const sc = out.naturalWidth/GW;
     lctx.clearRect(0, 0, PW, PH); lctx.drawImage(out, x0*sc, 0, cw*sc, out.naturalHeight, 0, 0, PW, PH);
@@ -851,7 +898,7 @@ async function genLit(){
     $("litStatus").textContent = "Foto acesa gerada. Toque em “Simular desbloqueio”. Se mexer no enquadramento, gere de novo."; setTip("Foto acesa pronta!", 3000);
     editUntil = 0; playStart = performance.now();
   } catch (e) {
-    $("litStatus").textContent = "Não deu para gerar: " + ((e && e.message) || "erro") ; setTip("Não deu para gerar a foto acesa.", 4000);
+    $("litStatus").textContent = e && e.code === "no_credits" ? "Seus créditos de IA acabaram. Fale com a Garagem de 0 a 100 para recarregar." : "Não deu para gerar: " + ((e && e.message) || "erro"); setTip("Não deu para gerar a foto acesa.", 4000);
   } finally { aiBusy = false; btn.disabled = false; $("genLit2").disabled = false; }
 }
 $("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });
@@ -895,17 +942,31 @@ function autoFrameBox(bx){
   setCtl("zoom"); plateDirty = true; dirty = true; return true;
 }
 $("detect").addEventListener("click", () => { if (!needKey()) detectAI(); });
-$("aiKey").value = AI.key; $("aiVision").value = AI.visionModel; $("aiImage").value = AI.imageModel;
+$("aiKey").value = AI.key; $("aiVision").value = AI.visionModel; $("aiImage").value = AI.imageModel; $("aiCode").value = AI.code; $("aiServer").value = AI.server;
+async function connect(){ if (!serverMode()) { refreshAIUI(); return; } try { await api("/api/me"); } catch (e) { account = null; $("ownerBox").hidden = true; $("aiKeyState").textContent = e.code === "bad_code" ? "Código de acesso inválido." : "Não consegui falar com o servidor: " + e.message; } }
+$("codeSave").addEventListener("click", () => { AI.code = $("aiCode").value.trim(); saveAI(); account = null; connect(); });
+$("codeOut").addEventListener("click", () => { AI.code = ""; $("aiCode").value = ""; account = null; $("ownerBox").hidden = true; saveAI(); refreshAIUI(); });
+let newPlan = "pro";
+$("newPlan").addEventListener("click", e => { const bt = e.target.closest("button"); if (!bt) return; newPlan = bt.dataset.v; document.querySelectorAll("#newPlan button").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); $("newCredits").value = newPlan === "superpro" ? "100" : "5"; });
+const showOut = t => { $("adminOut").textContent = t; };
+$("makeCode").addEventListener("click", async () => {
+  try { const r = await api("/api/admin/codes", {plan:newPlan, credits:+$("newCredits").value || 0, note:$("newNote").value});
+    showOut(`Código criado: ${r.code}\nPlano: ${r.plan === "superpro" ? "Super Pro" : "Pro"} · créditos: ${r.credits}${r.note ? " · " + r.note : ""}\nMande esse código para o cliente digitar em “Acesso à IA”.`);
+    try { await navigator.clipboard.writeText(r.code); } catch (e) {} }
+  catch (e) { showOut("Erro: " + e.message); } });
+$("listCodes").addEventListener("click", async () => {
+  try { const r = await api("/api/admin/codes"); showOut(r.codes.length ? r.codes.map(c => `${c.code}  ${c.plan === "superpro" ? "Super Pro" : "Pro"}  créditos ${c.credits}  usados ${c.used || 0}${c.note ? "  · " + c.note : ""}`).join("\n") : "Nenhum código criado ainda."); }
+  catch (e) { showOut("Erro: " + e.message); } });
 document.querySelectorAll("#aiQ button").forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.v === AI.quality)));
 $("aiQ").addEventListener("click", e => { const bt = e.target.closest("button"); if (!bt) return; AI.quality = bt.dataset.v; document.querySelectorAll("#aiQ button").forEach(x => x.setAttribute("aria-pressed", String(x === bt))); saveAI(); });
-$("aiSave").addEventListener("click", () => { AI.key = $("aiKey").value.trim(); AI.visionModel = $("aiVision").value.trim() || "gpt-5-mini"; AI.imageModel = $("aiImage").value.trim() || "gpt-image-2"; saveAI(); refreshAIUI(); });
+$("aiSave").addEventListener("click", () => { AI.server = $("aiServer").value.trim(); AI.key = $("aiKey").value.trim(); AI.visionModel = $("aiVision").value.trim() || "gpt-5-mini"; AI.imageModel = $("aiImage").value.trim() || "gpt-image-2"; saveAI(); account = null; connect(); });
 $("aiForget").addEventListener("click", () => { AI.key = ""; $("aiKey").value = ""; saveAI(); refreshAIUI(); });
 refreshAIUI();
 function planUI(){
   const pro = S.plan === "pro"; $("keepRow").hidden = !pro;
   $("expInfo").textContent = pro ? "Pro: vídeo de 3 segundos em 1080×1920" + (S.keepLogo ? ", com a logo do canal." : ", sem logo.") : "Grátis: vídeo de 3 segundos em 720×1280, com a logo do canal. Na versão Pro sai em 1080×1920 e a logo é opcional.";
 }
-seg("plan", "plan", planUI); planUI();
+seg("plan", "plan", planUI); planUI(); connect();
 $("keepLogo").addEventListener("change", e => { S.keepLogo = e.target.checked; planUI(); });
 
 $("zIn").addEventListener("click", () => { zoomAround(1.12, {x:PW/2, y:PH*0.55}); hold(); quality(); });

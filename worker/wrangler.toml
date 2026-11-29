@@ -1,0 +1,18 @@
+# Farol Alto — servidor (Cloudflare Worker)
+# Segredos (configure no painel da Cloudflare: Worker > Settings > Variables and Secrets, tipo "Secret"):
+#   OPENAI_API_KEY  = sua chave da OpenAI (sk-...)
+#   OWNER_CODE      = seu código de dono (uma senha longa que só você sabe)
+name = "farol-alto-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+VISION_MODEL = "gpt-5-mini"
+IMAGE_MODEL = "gpt-image-2"
+
+# Depois de criar o KV "farol-alto-codigos" no painel da Cloudflare, cole o ID abaixo
+# e tire o "#" das 3 linhas. Sem o KV, só o código do dono funciona.
+# [[kv_namespaces]]
+# binding = "LICENSES"
+# id = "COLE_AQUI_O_ID_DO_KV"
