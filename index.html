@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0c0e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Farol Vivo"><title>Farol Vivo</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>html,body{margin:0}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}img{max-width:100%}</style></head><body><title>Farol Vivo</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0c0e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Farol Alto"><title>Farol Alto</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>html,body{margin:0}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}img{max-width:100%}</style></head><body><title>Farol Alto</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -89,7 +89,7 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
 </style>
 
 <div class="wrap">
-  <h1>Farol Vivo</h1>
+  <h1>Farol Alto</h1>
   <p class="install" id="install" hidden>Instale: no iPhone toque em Compartilhar › “Adicionar à Tela de Início”. No Android, menu ⋮ › “Instalar app”.</p>
   <p class="lede">Foto do seu carro vira tela de bloqueio animada: quando você desbloqueia o celular, o farol acende.</p>
   <div class="grid">
@@ -950,7 +950,7 @@ document.fonts && document.fonts.load("80px Anton").catch(()=>{});
 async function save(name, blob){
   const file = new File([blob], name, {type: blob.type || (name.endsWith(".png") ? "image/png" : "video/mp4")});
   try {
-    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Farol Vivo"}); status("Pronto: escolha “Salvar vídeo/imagem” para ir para a galeria."); return true; }
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Farol Alto"}); status("Pronto: escolha “Salvar vídeo/imagem” para ir para a galeria."); return true; }
   } catch (e) { if (e && e.name === "AbortError") { status("Cancelado."); return true; } }
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); status("Baixado: " + name); return true; }
   catch (e) { return false; }
@@ -975,7 +975,7 @@ $("exp").addEventListener("click", async () => {
   await new Promise(res => { const step = () => { const t = (performance.now()-t0)/1000; render(octx, EW, EH, Math.min(t, DUR), false, t);
     if (t < EXPORT_LEN) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
   rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop());
-  const blob = new Blob(chunks, {type: mt[0].split(";")[0]}), name = "farol-vivo." + mt[1];
+  const blob = new Blob(chunks, {type: mt[0].split(";")[0]}), name = "farol-alto." + mt[1];
   const v = $("out"); v.src = URL.createObjectURL(blob); v.hidden = false; v.play().catch(()=>{});
   status(mt[1] === "webm" ? "Vídeo pronto (WebM). Se o celular não aceitar, converta para MP4." : "Vídeo pronto.");
   if (!(await save(name, blob))) status("Vídeo pronto. Toque no vídeo abaixo e use “Salvar” do navegador.");
@@ -985,7 +985,7 @@ $("png").addEventListener("click", () => {
   const [EW, EH] = S.plan === "pro" ? [1080, 1920] : [720, 1280];
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH;
   render(oc.getContext("2d"), EW, EH, DUR, false);
-  oc.toBlob(async b => { if (!(await save("farol-vivo.png", b))) status("Não foi possível salvar aqui. Abra a página no navegador."); }, "image/png");
+  oc.toBlob(async b => { if (!(await save("farol-alto.png", b))) status("Não foi possível salvar aqui. Abra a página no navegador."); }, "image/png");
 });
 }
 

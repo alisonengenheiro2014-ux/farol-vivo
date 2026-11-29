@@ -19,7 +19,7 @@ async function save(name, blob){
 }''', '''async function save(name, blob){
   const file = new File([blob], name, {type: blob.type || (name.endsWith(".png") ? "image/png" : "video/mp4")});
   try {
-    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Farol Vivo"}); status("Pronto: escolha “Salvar vídeo/imagem” para ir para a galeria."); return true; }
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Farol Alto"}); status("Pronto: escolha “Salvar vídeo/imagem” para ir para a galeria."); return true; }
   } catch (e) { if (e && e.name === "AbortError") { status("Cancelado."); return true; } }
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); status("Baixado: " + name); return true; }
   catch (e) { return false; }
@@ -151,8 +151,8 @@ doc = ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'
        '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
        '<meta name="theme-color" content="#0b0c0e"><meta name="apple-mobile-web-app-capable" content="yes">'
        '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
-       '<meta name="apple-mobile-web-app-title" content="Farol Vivo">'
-       '<title>Farol Vivo</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
+       '<meta name="apple-mobile-web-app-title" content="Farol Alto">'
+       '<title>Farol Alto</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">'
        '<style>html,body{margin:0}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}img{max-width:100%}</style>'
        '</head><body>' + full + '</body></html>')
 open(os.path.join(OUT, 'index.html'), 'w').write(doc)
@@ -161,12 +161,12 @@ open(os.path.join(OUT, 'demo.jpg'), 'wb').write(base64.b64decode(demo_b64))
 shutil.copy('logo/logo-512.png', os.path.join(OUT, 'logo.png'))
 for f in ('icon-192.png', 'icon-512.png', 'apple-touch-icon.png'):
     shutil.copy('logo/' + f, os.path.join(OUT, f))
-json.dump({"name":"Farol Vivo","short_name":"Farol Vivo","description":"Tela de bloqueio animada: o farol do seu carro acende quando você desbloqueia.",
+json.dump({"name":"Farol Alto","short_name":"Farol Alto","description":"Tela de bloqueio animada: o farol do seu carro acende quando você desbloqueia.",
            "start_url":".","scope":".","display":"standalone","orientation":"portrait","background_color":"#0b0c0e","theme_color":"#0b0c0e","lang":"pt-BR",
            "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},
           open(os.path.join(OUT, 'manifest.webmanifest'), 'w'), ensure_ascii=False, indent=1)
-open(os.path.join(OUT, 'sw.js'), 'w').write('''/* Farol Vivo service worker: app shell offline, always try the network first for the page so updates arrive */
-const C = "farolvivo-v1";
+open(os.path.join(OUT, 'sw.js'), 'w').write('''/* Farol Alto service worker: app shell offline, always try the network first for the page so updates arrive */
+const C = "farolalto-v2";
 const SHELL = ["./", "index.html", "demo.jpg", "logo.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

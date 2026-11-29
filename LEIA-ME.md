@@ -1,4 +1,4 @@
-# Farol Vivo — pacote para continuar o projeto
+# Farol Alto — pacote para continuar o projeto
 
 - Raiz do repositório — o PWA pronto (index.html, sw.js, manifest, ícones). É o que o GitHub Pages publica.
 - `fontes/` — de onde o app é gerado: `v2head.html` + `v2body.html` são o app; `build_pwa.py` gera a pasta `pwa/` (copie o conteúdo dela para a raiz)

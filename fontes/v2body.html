@@ -1,6 +1,6 @@
 
 <div class="wrap">
-  <h1>Farol Vivo</h1>
+  <h1>Farol Alto</h1>
   <p class="lede">Foto do seu carro vira tela de bloqueio animada: quando você desbloqueia o celular, o farol acende.</p>
   <div class="grid">
     <div class="stage">
@@ -810,7 +810,7 @@ $("exp").addEventListener("click", async () => {
   await new Promise(res => { const step = () => { const t = (performance.now()-t0)/1000; render(octx, EW, EH, Math.min(t, DUR), false, t);
     if (t < EXPORT_LEN) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
   rec.stop(); await done; stream.getTracks().forEach(tr => tr.stop());
-  const blob = new Blob(chunks, {type: mt[0].split(";")[0]}), name = "farol-vivo." + mt[1];
+  const blob = new Blob(chunks, {type: mt[0].split(";")[0]}), name = "farol-alto." + mt[1];
   const v = $("out"); v.src = URL.createObjectURL(blob); v.hidden = false; v.play().catch(()=>{});
   status(mt[1] === "webm" ? "Vídeo pronto (WebM). Se o celular não aceitar, converta para MP4." : "Vídeo pronto.");
   if (!(await save(name, blob))) status("Vídeo pronto. Toque no vídeo abaixo e use “Salvar” do navegador.");
@@ -820,7 +820,7 @@ $("png").addEventListener("click", () => {
   const [EW, EH] = S.plan === "pro" ? [1080, 1920] : [720, 1280];
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH;
   render(oc.getContext("2d"), EW, EH, DUR, false);
-  oc.toBlob(async b => { if (!(await save("farol-vivo.png", b))) status("Não foi possível salvar aqui. Abra a página no navegador."); }, "image/png");
+  oc.toBlob(async b => { if (!(await save("farol-alto.png", b))) status("Não foi possível salvar aqui. Abra a página no navegador."); }, "image/png");
 });
 }
 </script>
