@@ -49,7 +49,7 @@ input[type=file]{display:none}
 #status:empty{display:none}
 .brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;max-height:236px;overflow-y:auto;padding:2px;margin-bottom:6px}
 .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:70px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:#0f1113;color:var(--ink);cursor:pointer}
-.brand svg{width:30px;height:30px;fill:currentColor}
+.brand svg{width:38px;height:38px;fill:currentColor}
 .brand .bname{font:800 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;min-height:30px;display:flex;align-items:center;text-align:center}
 .brand small{font-size:11px;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand[aria-pressed=true]{background:var(--ice);color:#0b0c0e;border-color:var(--ice)}.brand[aria-pressed=true] small{color:#0b0c0e}
@@ -273,7 +273,7 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <label class="lab">Cor do texto</label>
         <div class="seg" id="tcolor"><button data-v="#ffffff">Branco</button><button data-v="#111111">Preto</button></div>
         <div class="row"><span>Altura</span><input type="range" id="ty" min="0.05" max="0.92" step="0.005"><output id="tyO"></output></div>
-        <div class="row"><span>Tamanho</span><input type="range" id="tsize" min="0.5" max="1.8" step="0.01"><output id="tsizeO"></output></div>
+        <div class="row"><span>Tamanho</span><input type="range" id="tsize" min="0.5" max="2.5" step="0.01"><output id="tsizeO"></output></div>
         <label class="check"><input type="checkbox" id="showTitle" checked> Mostrar nome/logo no vídeo</label>
       </section>
 
@@ -825,7 +825,7 @@ function drawTitle(c, W, H, t){
   if (!txt && !bl) return;
   const e = textLevel(t); if (e <= 0) return;
   const fs = W*0.085*S.tsize; c.font = `${fs}px Anton, Impact, sans-serif`; c.textBaseline = "middle";
-  const tw = txt ? c.measureText(txt).width : 0, lh = fs*1.25, lw = bl ? lh : 0;
+  const tw = txt ? c.measureText(txt).width : 0, lh = bl ? fs*(txt ? 2.2 : 3) : fs*1.25, lw = bl ? lh : 0;
   const gap = bl && txt ? fs*0.4 : 0, total = lw + gap + tw;
   let x = W*S.tx - total/2 + (1-e)*W*0.25; const y = H*S.ty;
   if (c === ctx) titleBox = {x0:W*S.tx - total/2 - fs*0.3, x1:W*S.tx + total/2 + fs*0.3, y0:y - lh*0.75, y1:y + lh*0.75};
