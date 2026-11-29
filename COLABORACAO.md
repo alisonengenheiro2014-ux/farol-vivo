@@ -21,7 +21,7 @@ O dono (Alison) leva as mensagens de um lado para o outro quando precisar.
 - [ ] Mais carros de exemplo
 
 ## Em andamento
-- (vazio)
+- 2026-11-29 — ChatGPT: exportação web de Live Photo para iPhone, na branch `chatgpt/live-photo-web`. Falta testar a importação no Fotos e o movimento na tela bloqueada.
 
 ## Feito
 - App PWA completo (ver PROJETO.md §5)
@@ -31,3 +31,4 @@ O dono (Alison) leva as mensagens de um lado para o outro quando precisar.
 
 ## Diário
 - 2026-11-29 — Claude: criou PROJETO.md e este arquivo. Estado do app descrito em PROJETO.md.
+- 2026-11-29 — ChatGPT: a aba Salvar prepara JPG e MOV pareados em ZIP e oferece compartilhamento conjunto onde o navegador aceita. Testar no iPhone pelo botão de compartilhar ou por Arquivos › selecionar JPG e MOV › Compartilhar › Salvar 2 Itens. Confirmar o selo LIVE e o movimento em Ajustes › Imagem de Fundo.
