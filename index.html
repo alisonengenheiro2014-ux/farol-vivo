@@ -47,6 +47,8 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+.pro{font:700 12px Barlow,sans-serif;background:var(--ice);color:#0b0c0e;border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+select#brand{width:100%;font:16px Barlow,sans-serif;color:var(--ink);background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:11px 12px}
 .sm{display:none}
 .bpExpand{display:none;min-height:34px!important;padding:5px 14px!important;font-size:13px!important}
 .beamPanel.collapsed .joyWrap,.beamPanel.collapsed .bpOpts{display:none}
@@ -141,7 +143,7 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <button class="btn bpExpand" id="bpExpand">Ajustar facho ▾</button>
         <div class="joyWrap"><div class="joy" id="joy" role="slider" aria-label="Direção e tamanho do facho" tabindex="0"><svg class="joyRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/></svg><div class="joyKnob" id="joyKnob"></div></div><button class="joyLab" id="bpToggle" aria-expanded="true">Recolher ▴</button></div>
         <div class="bpOpts">
-          <div class="seg mini" id="bpBlink"><button data-v="0">Acende direto</button><button data-v="1">Piscar</button></div>
+          <div class="seg mini" id="bpBlink"><button data-v="0">Direto</button><button data-v="seq">Sequencial</button><button data-v="1">Piscar</button></div>
           <div class="seg mini" id="bpStyle"><button data-v="fog">Neblina</button><button data-v="beams">Fachos</button></div>
           <div class="seg mini" id="bpColor"><button data-v="led">LED</button><button data-v="xenon">Xenon</button><button data-v="halo">Amarelado</button></div>
         </div>
@@ -244,7 +246,7 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <label class="lab">Estilo da luz</label>
         <div class="seg" id="ground"><button data-v="fog">Neblina no chão (BMW)</button><button data-v="beams">Fachos (Audi)</button></div>
         <label class="lab">Acender</label>
-        <div class="seg" id="ramp"><button data-v="snap">De uma vez</button><button data-v="soft">Suave</button></div>
+        <div class="seg" id="ramp"><button data-v="snap">De uma vez</button><button data-v="soft">Suave</button><button data-v="seq">Sequencial (Audi)</button></div>
         <div class="row" id="beamRow"><span>Direção dos fachos</span><input type="range" id="beamDir" min="-90" max="90" step="1"><output id="beamDirO"></output></div>
         <label class="lab" id="dirLab">Direção da luz no chão</label>
         <div class="seg" id="dir"><button data-v="left">Esquerda (original)</button><button data-v="center">Reta</button><button data-v="right">Direita</button></div>
@@ -253,14 +255,19 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
       </section>
 
       <section class="step">
-        <h2><b>4</b>Nome (opcional)</h2>
+        <h2><b>4</b>Nome e marca <span class="pro">Pro</span></h2>
+        <p class="hint3" id="proNote">Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia).</p>
+        <label class="lab" for="brand">Marca</label>
+        <select id="brand"><option value="">Sem marca</option></select>
         <div class="pair">
           <div><label class="lab" for="text">Texto</label><input type="text" id="text" maxlength="24" placeholder="Ex.: CIVIC SI, GOLF GTI"></div>
           <div><label class="lab">Logo (PNG transparente)</label><div class="tools" style="justify-content:flex-start"><label class="btn" for="logo">Escolher logo</label><input type="file" id="logo" accept="image/*"><button class="btn" id="noLogo" hidden>Remover</button></div></div>
         </div>
         <label class="lab">Cor do texto</label>
         <div class="seg" id="tcolor"><button data-v="#ffffff">Branco</button><button data-v="#111111">Preto</button></div>
-        <div class="row"><span>Posição</span><input type="range" id="ty" min="0.08" max="0.6" step="0.005"><output id="tyO"></output></div>
+        <div class="row"><span>Altura</span><input type="range" id="ty" min="0.05" max="0.92" step="0.005"><output id="tyO"></output></div>
+        <div class="row"><span>Tamanho</span><input type="range" id="tsize" min="0.5" max="1.8" step="0.01"><output id="tsizeO"></output></div>
+        <label class="check"><input type="checkbox" id="showTitle" checked> Mostrar nome/logo no vídeo</label>
       </section>
 
       <section class="step">
@@ -336,7 +343,7 @@ const TPL = {left:{x:0.24,y:0.595}, right:{x:0.70,y:0.595}, spacing:0.46, car:{l
   tol:{spacing:[0.40,0.52], y:[0.55,0.64], gap:0.5, minSide:1000}};
 const PW = 1080, PH = 1920;
 const S = {mode:"lights", zoom:1, panX:0, panY:0, lights:[{x:234,y:835},{x:784,y:835}], w:0.064, aspect:0.5, tilt:-8,
-  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, beamLen:1, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, plan:"free", keepLogo:false};
+  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, beamLen:1, smoke:0.8, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, tx:0.5, tsize:1, showTitle:true, plan:"free", keepLogo:false};
 let img = new Image(), logo = null, editing = false, playStart = performance.now(), editUntil = 0;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
@@ -347,8 +354,13 @@ const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t);
 function lerpKeys(k, t){ if (t<=k[0][0]) return k[0][1]; for (let i=1;i<k.length;i++) if (t<=k[i][0]) { const [a,va]=k[i-1],[b,vb]=k[i]; return va+(vb-va)*(t-a)/(b-a); } return k[k.length-1][1]; }
 const FLICK = [[0,0],[0.95,0],[0.98,1],[1.04,1],[1.07,0.08],[1.15,0.08],[1.18,0.9],[1.22,0.9],[1.25,0.3],[1.32,0.3],[1.55,1]];
 /* original: lights snap on in one frame at 0.96 s, the lit fog appears with them */
-const lightLevel = t => S.flicker ? lerpKeys(FLICK, t) : S.ramp === "soft" ? easeIO((t-0.85)/0.6) : clamp((t-0.96)/0.04, 0, 1);
-const beamLevel = t => S.flicker ? ease((t-1.15)/0.4) : S.ramp === "soft" ? easeIO((t-0.95)/0.7) : ease((t-0.96)/0.12);
+/* Sequencial (Audi), measured on the Audi wallpaper: the LED signature lights first, segment by segment (~0.3 s),
+   then the beam is born short and grows to the ground (~0.7 s), then the light stays "alive" (smoke drifting, slight pulse). */
+const SEQ = {led0:0.85, led1:1.2, beam0:1.05, beam1:1.8};
+const seqLED = t => clamp((t - SEQ.led0)/(SEQ.led1 - SEQ.led0), 0, 1);
+const lightLevel = t => S.flicker ? lerpKeys(FLICK, t) : S.ramp === "seq" ? ease((t-0.85)/0.25) : S.ramp === "soft" ? easeIO((t-0.85)/0.6) : clamp((t-0.96)/0.04, 0, 1);
+const beamLevel = t => S.flicker ? ease((t-1.15)/0.4) : S.ramp === "seq" ? easeIO((t-SEQ.beam0)/(SEQ.beam1-SEQ.beam0)) : S.ramp === "soft" ? easeIO((t-0.95)/0.7) : ease((t-0.96)/0.12);
+const seqMode = () => S.ramp === "seq" && !S.flicker;
 const textLevel = t => ease((t-0.5)/0.6);
 
 /* ---------- light engine: lights up the real headlight pixels ---------- */
@@ -426,7 +438,7 @@ function buildGlow(){
     }
   });
   gctx.putImageData(out, 0, 0);
-  if (ledMode || S.proj.length) drawLED(gctx, tint, k);
+  if ((ledMode || S.proj.length) && !seqMode()) drawLED(gctx, tint, k);
   autoFill();
   const rw = Math.max(4, rx0);
   bS = blurred(glow, 4, rw*0.14/4); bL = blurred(glow, 8, rw*0.7/8);
@@ -451,6 +463,29 @@ function drawLED(g, tint, k){
     g.fillStyle = gr; g.beginPath(); g.arc(p.x*k, p.y*k, r*1.15, 0, Math.PI*2); g.fill();
   }
   g.restore();
+}
+/* sequential LED: each light guide fills along its length in LED steps; projectors pop on at the end */
+function drawLEDLive(c, X, prog, ft){
+  if (prog <= 0) return;
+  const t = TINT[S.color].join(","), sc = X.s;
+  const lensH = S.lights.length ? S.lights.reduce((a, l) => a + (l.rh || S.w*img.naturalWidth*S.aspect), 0)/S.lights.length*sc : 10;
+  const lw = clamp(lensH*0.11*S.ledW, 1, 30), steps = 10, p = Math.min(1, Math.ceil(prog*steps)/steps);
+  const pulse = prog >= 1 ? 1 + 0.04*Math.sin(ft*7.3) : 1;
+  c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
+  for (const poly of S.drl) {
+    const pts = poly.map(q => ({x:X.ox + q.x*sc, y:X.oy + q.y*sc}));
+    let total = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); seg.push(d); total += d; }
+    let left = total*p; c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length && left > 0; i++) { const f = Math.min(1, left/seg[i-1]); c.lineTo(pts[i-1].x + (pts[i].x - pts[i-1].x)*f, pts[i-1].y + (pts[i].y - pts[i-1].y)*f); left -= seg[i-1]; }
+    for (const [w, col] of [[lw*3.2, `rgba(${t},${0.14*pulse})`], [lw*1.6, `rgba(${t},${0.42*pulse})`], [lw*0.9, "rgba(255,255,255,0.95)"], [lw*0.45, "rgba(255,255,255,1)"]]) { c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
+  }
+  const pa = clamp((prog - 0.6)/0.4, 0, 1);
+  if (pa > 0) for (const q of S.proj) {
+    const x = X.ox + q.x*sc, y = X.oy + q.y*sc, r = Math.max(2, q.r*sc), gr = c.createRadialGradient(x, y, 0, x, y, r*1.15);
+    gr.addColorStop(0, `rgba(255,255,255,${pa})`); gr.addColorStop(0.3, `rgba(255,255,255,${0.7*pa})`); gr.addColorStop(0.55, `rgba(${t},${0.25*pa})`); gr.addColorStop(1, `rgba(${t},0)`);
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, r*1.15, 0, Math.PI*2); c.fill();
+  }
+  c.restore();
 }
 function blurred(cnv, f, r){
   const w = Math.max(1, Math.round(cnv.width/f)), h = Math.max(1, Math.round(cnv.height/f));
@@ -524,7 +559,8 @@ function drawBeams(c, W, H, pts, B, rx){
   if (beamC.width !== sw || beamC.height !== sh) { beamC.width = sw; beamC.height = sh; }
   bctx.setTransform(1,0,0,1,0,0); bctx.globalCompositeOperation = "source-over"; bctx.clearRect(0, 0, sw, sh);
   const th = beamAngle(pts)*Math.PI/180, col = (BEAM_TINT[S.color] || [255,255,255]).join(",");
-  const len = Math.max(rx*7, H*0.13)/f*S.beamLen, r0 = Math.max(1, rx*0.45/f), k = S.fog*B;
+  const grow = seqMode() ? 0.3 + 0.7*B : 1, pulse = seqMode() && B >= 1 ? 1 + 0.06*Math.sin(ftNow*5.1) + 0.04*Math.sin(ftNow*13.7) : 1;
+  const len = Math.max(rx*7, H*0.13)/f*S.beamLen*grow, r0 = Math.max(1, rx*0.45/f), k = S.fog*B*pulse;
   bctx.globalCompositeOperation = "lighter";
   pts.forEach(p => {
     bctx.save(); bctx.translate(p.x/f, p.y/f); bctx.rotate(th);
@@ -535,11 +571,29 @@ function drawBeams(c, W, H, pts, B, rx){
     }
     bctx.restore();
   });
+  /* smoke drifting through the light (Audi look) */
+  if (S.smoke > 0) {
+    const sm = smokeTex(); bctx.globalCompositeOperation = "destination-out";
+    const drift = ftNow*0.06, sz = Math.max(sw, sh)*0.9;
+    for (const [sc2, a, dx, dy] of [[1, 0.55*S.smoke, drift*sz, -drift*sz*0.5], [0.55, 0.35*S.smoke, -drift*sz*1.7, drift*sz*0.4]]) {
+      const w2 = sz*sc2, ox = ((dx % w2) + w2) % w2, oy = ((dy % w2) + w2) % w2;
+      bctx.globalAlpha = a;
+      for (let x = -w2 + ox; x < sw; x += w2) for (let y = -w2 + oy; y < sh; y += w2) bctx.drawImage(sm, x, y, w2, w2);
+    }
+    bctx.globalAlpha = 1; bctx.globalCompositeOperation = "source-over";
+  }
   c.save(); c.globalCompositeOperation = "screen"; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
   for (let left = k; left > 0; left -= 1) { c.globalAlpha = Math.min(1, left); c.drawImage(beamC, 0, 0, W, H); }
   c.globalAlpha = 1;
   pts.forEach(p => soft(c, p.x, p.y, rx*2.2, rx*1.4, col, 0.3*k));
   c.restore();
+}
+let smokeC = null;
+function smokeTex(){
+  if (smokeC) return smokeC;
+  smokeC = document.createElement("canvas"); smokeC.width = smokeC.height = NS; const g = smokeC.getContext("2d"), id = g.createImageData(NS, NS);
+  for (let i = 0; i < NS*NS; i++) { const v = clamp((NOISE[i] - 0.42)*2.6, 0, 1); id.data[i*4+3] = Math.round(v*255); }
+  g.putImageData(id, 0, 0); return smokeC;
 }
 /* ---------- (legacy) lit fog column ---------- */
 let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
@@ -681,7 +735,9 @@ function soft(c, x, y, rx, ry, rgb, a){
   g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.45, `rgba(${rgb},${a*0.45})`); g.addColorStop(1, `rgba(${rgb},0)`);
   c.fillStyle = g; c.fillRect(-rx,-rx,2*rx,2*rx); c.restore();
 }
+let tNow = 0, ftNow = 0;
 function render(c, W, H, t, guides, ft = t){
+  tNow = t; ftNow = ft;
   if (dirty) buildGlow();
   c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
@@ -707,6 +763,7 @@ function render(c, W, H, t, guides, ft = t){
   if (!lit && pts.length && L > 0.001){
     c.globalCompositeOperation = "lighter";
     const led = S.drl.length > 0, bk = led ? 0.28 : 1;
+    if (seqMode() && (led || S.proj.length)) { c.globalAlpha = 1; drawLEDLive(c, X, seqLED(tNow), ftNow); c.globalCompositeOperation = "lighter"; }
     if (bL) { c.globalAlpha = Math.min(1, L*0.7*S.bloom*bk); c.drawImage(bL, X.ox, X.oy, dw, dh); for (let extra = led ? 0 : S.bloom-1; extra > 0; extra--) { c.globalAlpha = L*0.7*Math.min(1, extra); c.drawImage(bL, X.ox, X.oy, dw, dh); } }
     if (bS) { c.globalAlpha = Math.min(1, L*0.8*Math.min(S.bloom+0.3,1.3)*(led ? 0.55 : 1)); c.drawImage(bS, X.ox, X.oy, dw, dh); }
     c.globalAlpha = L; c.drawImage(glow, X.ox, X.oy, dw, dh);
@@ -753,13 +810,17 @@ function drawWatermark(c, W, H){
   }
   c.restore();
 }
+let titleBox = null;
 function drawTitle(c, W, H, t){
+  if (c === ctx) titleBox = null;
+  if (S.plan !== "pro" || !S.showTitle) return;
   if (!S.text && !logo) return;
   const e = textLevel(t); if (e <= 0) return;
-  const fs = W*0.085; c.font = `${fs}px Anton, Impact, sans-serif`; c.textBaseline = "middle";
+  const fs = W*0.085*S.tsize; c.font = `${fs}px Anton, Impact, sans-serif`; c.textBaseline = "middle";
   const tw = S.text ? c.measureText(S.text).width : 0, lh = fs*1.15, lw = logo ? logo.naturalWidth/logo.naturalHeight*lh : 0;
   const gap = logo && S.text ? fs*0.35 : 0, total = lw + gap + tw;
-  let x = W/2 - total/2 + (1-e)*W*0.25; const y = H*S.ty;
+  let x = W*S.tx - total/2 + (1-e)*W*0.25; const y = H*S.ty;
+  if (c === ctx) titleBox = {x0:W*S.tx - total/2 - fs*0.3, x1:W*S.tx + total/2 + fs*0.3, y0:y - lh*0.75, y1:y + lh*0.75};
   c.globalAlpha = e;
   if (logo) { c.drawImage(logo, x, y - lh/2, lw, lh); x += lw + gap; }
   if (S.text) { c.fillStyle = S.tcolor; c.textAlign = "left"; c.fillText(S.text, x, y + fs*0.04); }
@@ -767,7 +828,10 @@ function drawTitle(c, W, H, t){
 }
 
 /* ---------- preview loop ---------- */
+/* test hook: freeze the preview at a given moment of the animation */
+let frozenT = null; window.__farol = {freeze: t => { frozenT = t; }, live: () => { frozenT = null; }};
 function frame(now){
+  if (frozenT != null) { render(ctx, cv.width, cv.height, frozenT, false, frozenT); bpShow(); requestAnimationFrame(frame); return; }
   const ed = editing || now < editUntil, t = ed ? DUR : Math.min(((now - playStart)/1000) % CYCLE, DUR);
   render(ctx, cv.width, cv.height, t, ed, now/1000);
   bpShow();
@@ -799,6 +863,7 @@ function placeLight(p){
 }
 cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, toCanvas(e)); editing = true;
+  { const p0 = toCanvas(e); if (ptrs.size === 1 && titleBox && p0.x >= titleBox.x0 && p0.x <= titleBox.x1 && p0.y >= titleBox.y0 && p0.y <= titleBox.y1) { drag = {type:"title", dx:S.tx*cv.width - p0.x, dy:S.ty*cv.height - p0.y}; return; } }
   if (ptrs.size === 2) {
     /* second finger: this is a pinch, undo whatever the first finger started */
     if (drag && drag.type === "light" && drag.orig) S.lights[drag.i] = drag.orig;
@@ -825,6 +890,7 @@ cv.addEventListener("pointermove", e => {
     setFraming(pinch.z0*d/pinch.d0, pinch.ix, pinch.iy, m.x, m.y); return;
   }
   if (!drag) return; const p = toCanvas(e);
+  if (drag.type === "title") { S.tx = clamp((p.x + drag.dx)/cv.width, 0.08, 0.92); S.ty = clamp((p.y + drag.dy)/cv.height, 0.05, 0.92); setCtl("ty"); return; }
   if (drag.type === "tap" && Math.hypot(p.x-drag.sx, p.y-drag.sy) > 12*drag.k) drag.type = "pan";
   if (drag.type === "pan") { S.panX = drag.px + (p.x-drag.sx)/cv.width/ZE; S.panY = drag.py + (p.y-drag.sy)/cv.height/ZE; plateDirty = true; dirty = true; return; }
   if (drag.type === "light") { const X = xform(cv.width, cv.height, DUR); S.lights[drag.i] = {x:(p.x-X.ox)/X.s + drag.dx, y:(p.y-X.oy)/X.s + drag.dy}; dirty = true; lensUntil = performance.now() + 2000; }
@@ -872,12 +938,12 @@ const syncMode = seg("mode", "mode", () => { $("hint").textContent = S.mode === 
 seg("color", "color", () => { dirty = true; baOn = null; drawBA(); });
 let nightRaf = 0;
 $("nightAmt").addEventListener("input", () => { $("nightNote").textContent = ""; cancelAnimationFrame(nightRaf); nightRaf = requestAnimationFrame(() => { buildNight(); plateDirty = true; }); });
-const syncGround = seg("ground", "ground", groundUI); const syncRamp = seg("ramp", "ramp", () => { playStart = performance.now(); editUntil = 0; });
+const syncGround = seg("ground", "ground", groundUI); const syncRamp = seg("ramp", "ramp", () => { dirty = true; bpSync && bpSync(); playStart = performance.now(); editUntil = 0; });
 function groundUI(){ if (typeof joyUI === "function") requestAnimationFrame(joyUI); const beams = S.ground === "beams"; $("beamRow").hidden = !beams; $("dir").hidden = beams; $("dirLab").hidden = beams; }
 groundUI();
 $("fill").addEventListener("input", () => { S.fillAuto = false; }); seg("dir", "dir"); seg("tcolor", "tcolor");
 const pct = v => Math.round(v*100)+"%";
-const fmt = {nightAmt:pct, beamDir:v=>(v>0?"+":"")+v+"°", fill:pct, zoom:v=>v.toFixed(2)+"×", w:pct, aspect:pct, tilt:v=>v+"°", gain:pct, sens:pct, bloom:pct, dark:v=>v<0 ? "clareia "+Math.round(-v*100)+"%" : Math.round(v*100)+"%", fog:pct, ty:pct};
+const fmt = {tsize:pct, nightAmt:pct, beamDir:v=>(v>0?"+":"")+v+"°", fill:pct, zoom:v=>v.toFixed(2)+"×", w:pct, aspect:pct, tilt:v=>v+"°", gain:pct, sens:pct, bloom:pct, dark:v=>v<0 ? "clareia "+Math.round(-v*100)+"%" : Math.round(v*100)+"%", fog:pct, ty:pct};
 const rebuild = new Set(["w","aspect","tilt","gain","sens","fill"]);
 function setCtl(key){ $(key).value = S[key]; $(key+"O").textContent = fmt[key](S[key]); }
 Object.keys(fmt).forEach(key => { setCtl(key);
@@ -1047,7 +1113,7 @@ function applyAI(r){
   const preset = TYPE_PRESET[r.headlight_type]; if (preset) { S.sens = preset.sens; S.fill = preset.fill; S.fillAuto = false; }
   S.view = String(r.view || "frontal"); const angled = S.view.startsWith("three_quarter") || S.view === "side";
   S.heading = Number.isFinite(+r.beam_heading_deg) ? clamp(+r.beam_heading_deg, -180, 360) : null; S.beamDir = 0;
-  S.ground = angled ? "beams" : "fog"; S.ramp = angled ? "soft" : "snap"; if (angled) S.color = "xenon";
+  S.ground = angled ? "beams" : "fog"; S.ramp = (S.drl.length && ["led_strip", "angel_eye"].includes(r.headlight_type)) ? "seq" : angled ? "soft" : "snap"; if (angled) S.color = "xenon"; S.flicker = false; $("flicker").checked = false;
   if (["left","center","right"].includes(r.road_direction)) S.dir = r.road_direction;
   if (r.scene_brightness === "bright") { S.nightAmt = Math.max(S.nightAmt, 0.5); S.dark = 0.05; } else if (r.scene_brightness === "dark") { S.nightAmt = 0; }
   ["w","aspect","tilt","sens","fill","beamDir","nightAmt","dark"].forEach(setCtl);
@@ -1122,7 +1188,7 @@ function planUI(){
   const pro = S.plan === "pro"; $("keepRow").hidden = !pro;
   $("expInfo").textContent = pro ? "Pro: vídeo de 3 segundos em 1080×1920" + (S.keepLogo ? ", com a logo do canal." : ", sem logo.") : "Grátis: vídeo de 3 segundos em 720×1280, com a logo do canal. Na versão Pro sai em 1080×1920 e a logo é opcional.";
 }
-seg("plan", "plan", planUI); planUI(); connect();
+seg("plan", "plan", () => { planUI(); proUI(); }); planUI(); connect();
 $("keepLogo").addEventListener("change", e => { S.keepLogo = e.target.checked; planUI(); });
 
 $("zIn").addEventListener("click", () => { zoomAround(1.12, {x:PW/2, y:PH*0.55}); hold(); quality(); });
@@ -1226,9 +1292,12 @@ $("joy").addEventListener("keydown", e => { const st = {ArrowLeft:-10, ArrowRigh
   if (st == null && ln == null) return; e.preventDefault(); if (st) { S.heading = currentHeading() + st; S.beamDir = 0; } if (ln) S.beamLen = clamp(S.beamLen + ln, 0.4, 1.6); joyUI(); hold(); });
 function bpSync(){
   const set = (id, v) => document.querySelectorAll("#" + id + " button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-  set("bpBlink", S.flicker ? "1" : "0"); set("bpStyle", S.ground); set("bpColor", S.color);
+  set("bpBlink", S.flicker ? "1" : S.ramp === "seq" ? "seq" : "0"); set("bpStyle", S.ground); set("bpColor", S.color);
 }
-$("bpBlink").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.flicker = b.dataset.v === "1"; $("flicker").checked = S.flicker; bpSync(); editUntil = 0; playStart = performance.now(); });
+$("bpBlink").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  S.flicker = b.dataset.v === "1"; $("flicker").checked = S.flicker;
+  if (b.dataset.v === "seq") S.ramp = "seq"; else if (S.ramp === "seq") S.ramp = "snap";
+  syncRamp(); dirty = true; bpSync(); editUntil = 0; playStart = performance.now(); });
 $("bpStyle").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(`#ground [data-v="${b.dataset.v}"]`).click(); bpSync(); joyUI(); });
 $("bpColor").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(`#color [data-v="${b.dataset.v}"]`).click(); bpSync(); });
 $("flicker").addEventListener("change", bpSync);
@@ -1240,9 +1309,16 @@ $("bpToggle").addEventListener("click", () => bpSet(true)); $("bpExpand").addEve
 bpApply();
 let bpWas = false;
 function bpShow(){ const on = S.lights.length > 0; if (on !== bpWas) { bpWas = on; $("beamPanel").hidden = !on; if (on) { bpSync(); requestAnimationFrame(joyUI); } } }
+/* brands sold in Brazil (names only; the logo image the customer uploads) */
+const BRANDS = ["Audi","BMW","BYD","Caoa Chery","Chevrolet","Citroën","Fiat","Ford","GWM","Haval","Honda","Hyundai","JAC","Jaguar","Jeep","Kia","Land Rover","Lexus","Mercedes-Benz","Mini","Mitsubishi","Nissan","Peugeot","Porsche","RAM","Renault","Subaru","Suzuki","Toyota","Volkswagen","Volvo"];
+BRANDS.forEach(b => { const o = document.createElement("option"); o.value = b; o.textContent = b; $("brand").appendChild(o); });
+$("brand").addEventListener("change", e => { const b = e.target.value; if (!b) return; const cur = $("text").value.trim(); const model = cur.replace(new RegExp("^(" + BRANDS.map(x => x.replace(/[-]/g, "\\-")).join("|") + ")\\s*", "i"), ""); $("text").value = (b.toUpperCase() + (model ? " " + model : "")).slice(0, 24); S.text = $("text").value; hold(); });
+$("showTitle").addEventListener("change", e => { S.showTitle = e.target.checked; hold(); });
+function proUI(){ const pro = S.plan === "pro"; $("proNote").textContent = pro ? "Arraste o nome/logo na prévia para colocar onde quiser." : "Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia). Na versão grátis só aparece a logo do canal."; }
+proUI();
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
-$("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; playStart = performance.now(); editUntil = 0; });
+$("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; dirty = true; playStart = performance.now(); editUntil = 0; });
 $("text").addEventListener("input", e => { S.text = e.target.value.trim(); hold(); });
 $("clear").addEventListener("click", () => { S.lights = []; S.drl = []; S.proj = []; S.mode = "lights"; syncMode(); dirty = true; needAuto = true; editUntil = performance.now() + 60000; quality(); setTip("Toque no centro do primeiro farol (1 de 2).", 60000); });
 $("replay").addEventListener("click", () => { editUntil = 0; playStart = performance.now(); });
