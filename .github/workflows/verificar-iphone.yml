@@ -1,0 +1,35 @@
+name: Compilar Farol Alto para iPhone
+
+on:
+  push:
+    branches:
+      - chatgpt/verifica-live-photo-ios
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: nativo
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Sincronizar o editor com o projeto iOS
+        run: |
+          npm ci
+          npm run sync:ios
+      - name: Compilar para iPhone sem assinatura
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO -quiet build
