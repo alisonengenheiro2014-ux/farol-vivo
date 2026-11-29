@@ -1,0 +1,26 @@
+{
+ "name": "Farol Vivo",
+ "short_name": "Farol Vivo",
+ "description": "Tela de bloqueio animada: o farol do seu carro acende quando você desbloqueia.",
+ "start_url": ".",
+ "scope": ".",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0b0c0e",
+ "theme_color": "#0b0c0e",
+ "lang": "pt-BR",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

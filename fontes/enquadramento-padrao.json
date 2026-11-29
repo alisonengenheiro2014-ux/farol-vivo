@@ -1,0 +1,56 @@
+{
+  "nome": "Farol Vivo - enquadramento padrao",
+  "versao": 1,
+  "referencia": "Wallpaper BMW M4 (576x1024). Todas as medidas sao fracoes da tela: x = 0 na esquerda e 1 na direita; y = 0 no topo e 1 embaixo.",
+  "formato": { "proporcao": "9:16", "exportacao_px": [1080, 1920], "duracao_s": 3.0, "fps": 30 },
+
+  "farois": {
+    "esquerdo_centro": { "x": 0.24, "y": 0.595 },
+    "direito_centro":  { "x": 0.70, "y": 0.595 },
+    "distancia_entre_centros": 0.46,
+    "largura_de_cada_farol": 0.13,
+    "inclinacao_maxima_graus": 3
+  },
+
+  "carro": {
+    "lateral_esquerda": 0.16,
+    "lateral_direita": 0.87,
+    "largura": 0.71,
+    "centro_x": 0.515,
+    "teto": 0.445,
+    "chao_pneus": 0.715,
+    "altura": 0.27
+  },
+
+  "zonas": {
+    "relogio_do_celular": { "y_de": 0.06, "y_ate": 0.22, "regra": "nada importante aqui; o relogio cobre" },
+    "nome_e_logo":        { "y": 0.27, "regra": "texto centralizado, entra deslizando" },
+    "ceu_livre":          { "y_de": 0.0, "y_ate": 0.44, "regra": "fundo limpo: ceu, neblina, parede" },
+    "luz_no_chao":        { "y_de": 0.72, "y_ate": 1.0, "regra": "chao na frente do carro, onde o farol projeta luz" }
+  },
+
+  "tolerancias": {
+    "distancia_entre_farois": { "min": 0.40, "max": 0.52 },
+    "altura_dos_farois_y":    { "min": 0.55, "max": 0.64 },
+    "borda_completada_max":   0.50,
+    "resolucao_minima_lado_menor_px": 1000
+  },
+
+  "animacao": {
+    "zoom_lento":      { "de": 1.00, "ate": 1.05, "s": [0.0, 2.2], "centro": { "x": 0.5, "y": 0.55 } },
+    "nome_entra":      { "s": [0.5, 1.1] },
+    "farol_pisca":     { "s": [0.95, 1.55], "chaves": [[0.95,0],[0.98,1],[1.04,1],[1.07,0.08],[1.15,0.08],[1.18,0.9],[1.22,0.9],[1.25,0.3],[1.32,0.3],[1.55,1]] },
+    "luz_no_chao":     { "s": [1.15, 1.85] },
+    "fica_aceso_ate":  3.0
+  },
+
+  "regras_da_foto": [
+    "Celular em pe (vertical).",
+    "Carro bem de frente, os dois farois na mesma altura.",
+    "Camera na altura dos farois (uns 60 a 80 cm do chao).",
+    "Fotografe de uns 5 a 8 metros com zoom 2x: o carro fica menos distorcido.",
+    "Carro inteiro na foto, sem cortar retrovisores, com espaco livre acima (quase metade da foto) e chao na frente.",
+    "Farois apagados. Melhor no fim de tarde, dia nublado ou com neblina; evite sol forte batendo no carro.",
+    "Fundo limpo: ceu, estrada, parede lisa."
+  ]
+}
