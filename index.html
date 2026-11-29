@@ -283,7 +283,7 @@ const TPL = {left:{x:0.24,y:0.595}, right:{x:0.70,y:0.595}, spacing:0.46, car:{l
   tol:{spacing:[0.40,0.52], y:[0.55,0.64], gap:0.5, minSide:1000}};
 const PW = 1080, PH = 1920;
 const S = {mode:"lights", zoom:1, panX:0, panY:0, lights:[{x:234,y:835},{x:784,y:835}], w:0.064, aspect:0.5, tilt:-8,
-  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, plan:"free", keepLogo:false};
+  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, plan:"free", keepLogo:false};
 let img = new Image(), logo = null, editing = false, playStart = performance.now(), editUntil = 0;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
@@ -348,9 +348,10 @@ function buildGlow(){
   const W = work.width, H = work.height, out = gctx.createImageData(W, H), o = out.data;
   for (let i=3;i<o.length;i+=4) o[i] = 255;
   const tint = TINT[S.color], sd = sides(); lensMed = []; lensHi = [];
-  const rx = S.w*img.naturalWidth*k, ry = rx*S.aspect;
+  const rx0 = S.w*img.naturalWidth*k, ry0 = rx0*S.aspect, ledMode = S.drl.length > 0;
   S.lights.forEach((l, li) => {
-    const cx = l.x*k, cy = l.y*k, a = S.tilt*Math.PI/180*sd[li], ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry);
+    const rx = l.rw ? l.rw*k : rx0, ry = l.rh ? l.rh*k : ry0;
+    const cx = l.x*k, cy = l.y*k, a = l.ang != null ? l.ang : S.tilt*Math.PI/180*sd[li], ca = Math.cos(a), sa = Math.sin(a), R = Math.max(rx, ry);
     const x0 = Math.max(0, Math.floor(cx-R)), x1 = Math.min(W-1, Math.ceil(cx+R)), y0 = Math.max(0, Math.floor(cy-R)), y1 = Math.min(H-1, Math.ceil(cy+R));
     const dist = (x,y) => { const dx = x-cx, dy = y-cy, u = (dx*ca+dy*sa)/rx, v = (-dx*sa+dy*ca)/ry; return Math.sqrt(u*u+v*v); };
     const lum = i => 0.299*src[i] + 0.587*src[i+1] + 0.114*src[i+2];
@@ -364,16 +365,39 @@ function buildGlow(){
       const i = (y*W+x)*4, mask = 1 - sstep(0.62, 1, d);
       const h = sstep(0, 1, (lum(i)-thr)/span);
       /* "lens fill": light emitted through the whole lens, needed for tinted/black headlights with no bright parts */
-      const core = Math.exp(-((d/0.38)**2)), fl = S.fill*(0.5*(1-d*d) + 0.75*core);
-      const v = Math.min(2, (h*1.0 + 0.08*(1-d) + fl) * mask * S.gain);
-      const wmix = Math.min(1, Math.max(h*0.85, S.fill*core*0.9));
+      const fillE = ledMode ? Math.min(S.fill, 0.12) : S.fill;
+      const core = Math.exp(-((d/0.38)**2)), fl = fillE*(0.5*(1-d*d) + 0.75*core);
+      const v = Math.min(2, (h*(ledMode ? 0.35 : 1.0) + 0.08*(1-d)*(ledMode ? 0.4 : 1) + fl) * mask * S.gain);
+      const wmix = Math.min(1, Math.max(h*0.85, fillE*core*0.9));
       for (let c=0;c<3;c++){ const col = tint[c] + (255-tint[c])*wmix, val = col*v; if (val > o[i+c]) o[i+c] = val; }
     }
   });
   gctx.putImageData(out, 0, 0);
+  if (ledMode || S.proj.length) drawLED(gctx, tint, k);
   autoFill();
-  const rw = Math.max(4, rx);
+  const rw = Math.max(4, rx0);
   bS = blurred(glow, 4, rw*0.14/4); bL = blurred(glow, 8, rw*0.7/8);
+}
+/* LED DRL strips and projector lenses: thin, sharp, very bright lines with a tight halo, like real LED light guides */
+function drawLED(g, tint, k){
+  const t = tint.join(","), gain = Math.min(1.2, S.gain/1.8);
+  const lensH = S.lights.length ? S.lights.reduce((a, l) => a + (l.rh || S.w*img.naturalWidth*S.aspect), 0)/S.lights.length*k : 10;
+  const lw = clamp(lensH*0.11*S.ledW, 1, 30);
+  g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
+  const stroke = (poly, width, style) => { g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(p.x*k, p.y*k) : g.moveTo(p.x*k, p.y*k)); g.lineWidth = width; g.strokeStyle = style; g.stroke(); };
+  for (const poly of S.drl) {
+    if (poly.length < 2) continue;
+    stroke(poly, lw*3.2, `rgba(${t},${0.12*gain})`);
+    stroke(poly, lw*1.6, `rgba(${t},${0.4*gain})`);
+    stroke(poly, lw*0.9, `rgba(255,255,255,${0.95*gain})`);
+    stroke(poly, lw*0.45, `rgba(255,255,255,1)`);
+  }
+  for (const p of S.proj) {
+    const r = Math.max(2, p.r*k), gr = g.createRadialGradient(p.x*k, p.y*k, 0, p.x*k, p.y*k, r*1.15);
+    gr.addColorStop(0, `rgba(255,255,255,${gain})`); gr.addColorStop(0.3, `rgba(255,255,255,${0.7*gain})`); gr.addColorStop(0.55, `rgba(${t},${0.25*gain})`); gr.addColorStop(1, `rgba(${t},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x*k, p.y*k, r*1.15, 0, Math.PI*2); g.fill();
+  }
+  g.restore();
 }
 function blurred(cnv, f, r){
   const w = Math.max(1, Math.round(cnv.width/f)), h = Math.max(1, Math.round(cnv.height/f));
@@ -397,14 +421,24 @@ function boxBlur(d, w, h, r){
 /* ---------- light on the ground: measured from the original video (lit frame minus unlit frame) ----------
    white RGBA map in the reference 9:16 frame; its headlights sit at x .24/.70, y .595 */
 const LIGHTMAP = new Image(); LIGHTMAP.src = "data:image/png;base64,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";
+let curScale = 1; const X_s = () => curScale;
 function drawLightMap(c, W, H, pts, B){
-  if (!LIGHTMAP.naturalWidth) return;
-  const xs = pts.map(p=>p.x), mx = (Math.min(...xs)+Math.max(...xs))/2, my = pts.reduce((a,p)=>a+p.y,0)/pts.length;
-  const s = pts.length > 1 ? (Math.max(...xs)-Math.min(...xs))/(0.46*W) : 1;
-  const w = W*s, h = H*s, x0 = mx - 0.47*w, y0 = my - 0.595*h;
+  if (!LIGHTMAP.naturalWidth || !pts.length) return;
+  /* The measured map has its headlights at (.24,.595) and (.70,.595) of a 9:16 frame.
+     Map it so those two points land on this car's headlights, and its "down" follows where the car points. */
+  let L, Rr;
+  if (pts.length > 1) { [L, Rr] = [...pts].sort((p, q) => p.x - q.x); }
+  else { const w0 = 0.46*W*0.6; L = {x:pts[0].x - w0/2, y:pts[0].y}; Rr = {x:pts[0].x + w0/2, y:pts[0].y}; }
+  const u = {x:Rr.x - L.x, y:Rr.y - L.y}, ul = Math.hypot(u.x, u.y) || 1;
+  const hd = (S.heading != null ? S.heading : Math.atan2(u.x, -u.y)*180/Math.PI) + S.beamDir;
+  let vl = ul;
+  if (S.carW) vl = Math.max(ul, S.carW*X_s()*0.62);
+  const v = {x:Math.cos(hd*Math.PI/180)*vl, y:Math.sin(hd*Math.PI/180)*vl};
+  const A = 16/9;
   const pass = (a, flip) => { if (a <= 0.002) return; c.save(); c.globalAlpha = Math.min(1, a);
-    if (flip) { c.translate(mx, 0); c.scale(-1, 1); c.translate(-mx, 0); }
-    c.drawImage(LIGHTMAP, x0, y0, w, h); c.restore(); };
+    c.setTransform(u.x, u.y, v.x, v.y, L.x, L.y);
+    if (flip) c.transform(-1, 0, 0, 1, 1, 0);
+    c.drawImage(LIGHTMAP, -0.24/0.46, -0.595*A/0.46, 1/0.46, A/0.46); c.restore(); };
   const k = S.fog*B;
   for (let left = k; left > 0; left -= 1){
     const a = Math.min(1, left);
@@ -601,18 +635,19 @@ function render(c, W, H, t, guides, ft = t){
   }
   const L = lightLevel(t), B = beamLevel(t);
   const pts = S.lights.map(p => ({x:X.ox+p.x*X.s, y:X.oy+p.y*X.s}));
-  const rx = S.w*X.iw*X.s;
+  const rx = S.w*X.iw*X.s; curScale = X.s;
   if (pts.length && L > 0.001){
     if (S.fog > 0 && B > 0.001) { if (S.ground === "beams") drawBeams(c, W, H, pts, B, rx); else drawLightMap(c, W, H, pts, B); }
   }
   if (!lit && pts.length && L > 0.001){
     c.globalCompositeOperation = "lighter";
-    if (bL) { c.globalAlpha = Math.min(1, L*0.7*S.bloom); c.drawImage(bL, X.ox, X.oy, dw, dh); for (let extra = S.bloom-1; extra > 0; extra--) { c.globalAlpha = L*0.7*Math.min(1, extra); c.drawImage(bL, X.ox, X.oy, dw, dh); } }
-    if (bS) { c.globalAlpha = Math.min(1, L*0.8*Math.min(S.bloom+0.3,1.3)); c.drawImage(bS, X.ox, X.oy, dw, dh); }
+    const led = S.drl.length > 0, bk = led ? 0.28 : 1;
+    if (bL) { c.globalAlpha = Math.min(1, L*0.7*S.bloom*bk); c.drawImage(bL, X.ox, X.oy, dw, dh); for (let extra = led ? 0 : S.bloom-1; extra > 0; extra--) { c.globalAlpha = L*0.7*Math.min(1, extra); c.drawImage(bL, X.ox, X.oy, dw, dh); } }
+    if (bS) { c.globalAlpha = Math.min(1, L*0.8*Math.min(S.bloom+0.3,1.3)*(led ? 0.55 : 1)); c.drawImage(bS, X.ox, X.oy, dw, dh); }
     c.globalAlpha = L; c.drawImage(glow, X.ox, X.oy, dw, dh);
-    if (S.gain > 1.8) { c.globalAlpha = L*Math.min(1, S.gain-1.8); c.drawImage(glow, X.ox, X.oy, dw, dh); }
+    if (S.gain > 1.8 && !led) { c.globalAlpha = L*Math.min(1, S.gain-1.8); c.drawImage(glow, X.ox, X.oy, dw, dh); }
     c.globalAlpha = 1;
-    pts.forEach(p => soft(c, p.x, p.y, rx*0.45, rx*0.45*S.aspect, "255,255,255", 0.15*L));
+    pts.forEach((p, i) => { const l = S.lights[i], r = l && l.rw ? l.rw*X.s : rx; soft(c, p.x, p.y, r*0.45, r*0.45*S.aspect, "255,255,255", (S.drl.length ? 0.08 : 0.15)*L); });
     c.globalCompositeOperation = "source-over";
   }
   if (guides && S.mode === "frame"){
@@ -630,7 +665,7 @@ function render(c, W, H, t, guides, ft = t){
   if (guides && S.mode === "lights"){
     const sd = sides();
     c.lineWidth = 2; c.setLineDash([6,5]); c.strokeStyle = "#a9d6ff";
-    pts.forEach((p,i) => { c.beginPath(); c.ellipse(p.x, p.y, rx, rx*S.aspect, S.tilt*Math.PI/180*sd[i], 0, Math.PI*2); c.stroke(); });
+    pts.forEach((p,i) => { const l = S.lights[i] || {}; c.beginPath(); c.ellipse(p.x, p.y, l.rw ? l.rw*X.s : rx, l.rh ? l.rh*X.s : rx*S.aspect, l.ang != null ? l.ang : S.tilt*Math.PI/180*sd[i], 0, Math.PI*2); c.stroke(); });
     c.setLineDash([]);
   }
   drawTitle(c, W, H, t);
@@ -780,7 +815,7 @@ const fmt = {nightAmt:pct, beamDir:v=>(v>0?"+":"")+v+"°", fill:pct, zoom:v=>v.t
 const rebuild = new Set(["w","aspect","tilt","gain","sens","fill"]);
 function setCtl(key){ $(key).value = S[key]; $(key+"O").textContent = fmt[key](S[key]); }
 Object.keys(fmt).forEach(key => { setCtl(key);
-  $(key).addEventListener("input", () => { S[key] = parseFloat($(key).value); $(key+"O").textContent = fmt[key](S[key]); if (rebuild.has(key)) dirty = true; if (key === "zoom") plateDirty = true; if (LENS_KEYS.has(key)) lensUntil = performance.now() + 2000; hold(); });
+  $(key).addEventListener("input", () => { S[key] = parseFloat($(key).value); if (["w","aspect","tilt"].includes(key)) S.lights.forEach(l => { delete l.rw; delete l.rh; delete l.ang; }); $(key+"O").textContent = fmt[key](S[key]); if (rebuild.has(key)) dirty = true; if (key === "zoom") plateDirty = true; if (LENS_KEYS.has(key)) lensUntil = performance.now() + 2000; hold(); });
   $(key).addEventListener("change", quality); });
 $("auto").addEventListener("click", () => {
   const ok = (S.view === "frontal" && S.lights.length === 2 && autoFrame()) || (lastBox && autoFrameBox(lastBox)) || (S.lights.length === 2 && autoFrame());
@@ -837,14 +872,16 @@ Look at the image and reply with ONLY one JSON object, no other text, using coor
 {"car_found": true,
  "view": "frontal" | "three_quarter_left" | "three_quarter_right" | "side" | "rear",
  "car_box": {"x0":0.1,"y0":0.4,"x1":0.9,"y1":0.75},
- "headlights": [{"x":0.25,"y":0.6,"w":0.12,"h":0.04,"angle_deg":5}],
+ "headlights": [{"x":0.25,"y":0.6,"w":0.12,"h":0.04,"angle_deg":5,
+   "drl": [[[0.20,0.59],[0.24,0.60],[0.29,0.61]]],
+   "projectors": [{"x":0.23,"y":0.6,"r":0.012}]}],
  "headlight_type": "angel_eye" | "led_strip" | "projector" | "reflector" | "tinted_dark",
  "beam_heading_deg": 100,
  "road_direction": "left" | "center" | "right",
  "scene_brightness": "dark" | "medium" | "bright",
  "issues": ["short problems with the photo, in Brazilian Portuguese"]}
-Rules: "headlights" lists only the FRONT main headlights that are visible (not fog lights, not tail lights), ordered left to right as they appear in the image; x,y is the centre of the lens; w,h are the lens width and height as fractions of the image width and height; angle_deg is the lens tilt in the image in degrees, positive when the right end is lower. car_box is the tight box around the whole car including mirrors and wheels. beam_heading_deg is the direction, in image degrees (0 = pointing right, 90 = pointing straight down, 180 = pointing left), in which the light from the headlights would travel, i.e. where the car's front is facing projected on the image. road_direction is where the ground in front of the car extends in the image. If there is no car, reply {"car_found": false, "issues": ["..."]}.`;
-const TYPE_PRESET = {angel_eye:{sens:0.7, fill:0.15}, led_strip:{sens:0.75, fill:0.35}, projector:{sens:0.65, fill:0.35}, reflector:{sens:0.6, fill:0.55}, tinted_dark:{sens:0.7, fill:1.1}};
+Rules: "headlights" lists only the FRONT main headlights that are visible (not fog lights, not tail lights), ordered left to right as they appear in the image; x,y is the centre of the lens; w,h are the lens width and height as fractions of the image width and height; angle_deg is the lens tilt in the image in degrees, positive when the right end is lower. car_box is the tight box around the whole car including mirrors and wheels. "drl" traces, for THAT headlight, every visible LED light guide / daytime-running-light strip or ring as polylines (each polyline 3 to 16 points [x,y], in order along the strip, following its exact shape and curvature; a ring is a closed polyline); use [] if the headlight has no LED strip. "projectors" lists the round lenses inside that headlight (centre x,y and radius r as a fraction of the image width); [] if none. Be precise: these lines are drawn as the lit LEDs. beam_heading_deg is the direction, in image degrees (0 = pointing right, 90 = pointing straight down, 180 = pointing left), in which the light from the headlights would travel, i.e. where the car's front is facing projected on the image. road_direction is where the ground in front of the car extends in the image. If there is no car, reply {"car_found": false, "issues": ["..."]}.`;
+const TYPE_PRESET = {angel_eye:{sens:0.7, fill:0.15}, led_strip:{sens:0.85, fill:0.1}, projector:{sens:0.65, fill:0.35}, reflector:{sens:0.6, fill:0.55}, tinted_dark:{sens:0.7, fill:1.1}};
 const TYPE_NAME = {angel_eye:"angel eye", led_strip:"faixa de LED", projector:"projetor", reflector:"refletor comum", tinted_dark:"escurecido"};
 let aiBusy = false;
 async function detectAI(){
@@ -911,7 +948,16 @@ function applyAI(r){
   }
   const iw = img.naturalWidth, ih = img.naturalHeight, num = (v, d) => Number.isFinite(+v) ? +v : d;
   const hl = r.headlights.map(h => ({x:clamp(num(h.x,.5),0,1), y:clamp(num(h.y,.5),0,1), w:clamp(num(h.w,.08),0.01,0.5), h:clamp(num(h.h,.03),0.005,0.4), a:clamp(num(h.angle_deg,0),-45,45)})).sort((p,q)=>p.x-q.x).slice(0, 2);
-  S.lights = hl.map(h => ({x:h.x*iw, y:h.y*ih}));
+  S.lights = hl.map(h => ({x:h.x*iw, y:h.y*ih, rw:h.w*iw/2*1.12, rh:Math.max(h.h*ih/2*1.3, h.w*iw*0.08), ang:h.a*Math.PI/180}));
+  const pt = q => Array.isArray(q) && q.length >= 2 && Number.isFinite(+q[0]) && Number.isFinite(+q[1]) ? {x:clamp(+q[0],0,1)*iw, y:clamp(+q[1],0,1)*ih} : null;
+  S.drl = []; S.proj = [];
+  r.headlights.forEach(h => {
+    let polys = Array.isArray(h.drl) ? h.drl : [];
+    if (polys.length && pt(polys[0])) polys = [polys];
+    polys.forEach(pl => { if (!Array.isArray(pl)) return; const q = pl.map(pt).filter(Boolean).slice(0, 24); if (q.length >= 2) S.drl.push(q); });
+    (Array.isArray(h.projectors) ? h.projectors : []).slice(0, 4).forEach(p => { const q = pt([p && p.x, p && p.y]); if (q) S.proj.push({x:q.x, y:q.y, r:clamp(Number(p.r) || 0.01, 0.002, 0.08)*iw}); });
+  });
+  const cb = r.car_box; S.carW = cb ? Math.max(0, (Number(cb.x1) - Number(cb.x0)) || 0)*iw : 0;
   const mw = hl.reduce((s,h)=>s+h.w,0)/hl.length, mh = hl.reduce((s,h)=>s+h.h*ih/iw,0)/hl.length;
   S.w = clamp(mw/2*1.1, 0.02, 0.25); S.aspect = clamp(mh/mw*1.25, 0.2, 1);
   S.tilt = hl.length > 1 ? Math.round((hl[1].a - hl[0].a)/2) : Math.round(hl[0].a);
@@ -928,7 +974,7 @@ function applyAI(r){
   if (!angled && S.lights.length === 2) framed = autoFrame();
   if (!framed && box) framed = autoFrameBox(box);
   const issues = Array.isArray(r.issues) ? r.issues.map(String).slice(0, 3) : [];
-  $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}, carro ${angled ? "em ângulo (estilo fachos)" : "de frente (estilo neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
+  $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (estilo fachos)" : "de frente (estilo neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
   setTip("Pronto: faróis detectados. Use dois dedos para mover e dar zoom na foto, se quiser.", 5000);
   quality(); editUntil = performance.now() + 1500; playStart = editUntil;
 }
@@ -976,7 +1022,7 @@ let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
 $("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; playStart = performance.now(); editUntil = 0; });
 $("text").addEventListener("input", e => { S.text = e.target.value.trim(); hold(); });
-$("clear").addEventListener("click", () => { S.lights = []; S.mode = "lights"; syncMode(); dirty = true; needAuto = true; editUntil = performance.now() + 60000; quality(); setTip("Toque no centro do primeiro farol (1 de 2).", 60000); });
+$("clear").addEventListener("click", () => { S.lights = []; S.drl = []; S.proj = []; S.mode = "lights"; syncMode(); dirty = true; needAuto = true; editUntil = performance.now() + 60000; quality(); setTip("Toque no centro do primeiro farol (1 de 2).", 60000); });
 $("replay").addEventListener("click", () => { editUntil = 0; playStart = performance.now(); });
 $("showLock").addEventListener("change", e => { $("lock").hidden = !e.target.checked; });
 const now = new Date();
@@ -988,7 +1034,7 @@ function loadFile(input, cb){
   input.addEventListener("change", () => { const f = input.files[0]; if (!f) return;
     const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => cb(im); im.onerror = () => status("Não consegui abrir essa imagem. Tente JPG ou PNG."); im.src = r.result; }; r.readAsDataURL(f); input.value = ""; });
 }
-loadFile($("file"), im => { img = im; lit = null; $("noLit").hidden = true; $("litStatus").textContent = ""; prepImage(); S.fillAuto = true; autoNight(); Object.assign(S, {zoom:1, panX:0, panY:0, lights:[], mode:"lights", w:0.07, aspect:0.45, tilt:0});
+loadFile($("file"), im => { img = im; S.drl = []; S.proj = []; S.carW = 0; lit = null; $("noLit").hidden = true; $("litStatus").textContent = ""; prepImage(); S.fillAuto = true; autoNight(); Object.assign(S, {zoom:1, panX:0, panY:0, lights:[], mode:"lights", w:0.07, aspect:0.45, tilt:0});
   ["zoom","w","aspect","tilt"].forEach(setCtl); syncMode(); editing = false; editUntil = performance.now() + 60000; needAuto = true; plateDirty = true; dirty = true;
   $("hint").textContent = "Agora toque no meio do farol esquerdo e depois do direito."; status("");
   $("fit").click(); S.heading = null; S.view = "frontal"; lastBox = null;
