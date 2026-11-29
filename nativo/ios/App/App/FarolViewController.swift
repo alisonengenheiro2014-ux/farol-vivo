@@ -13,7 +13,7 @@ final class FarolViewController: CAPBridgeViewController {
 public final class FarolLivePhotoPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "FarolLivePhotoPlugin"
     public let jsName = "FarolLivePhoto"
-    public let pluginMethods = [
+    public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise)
     ]
 
