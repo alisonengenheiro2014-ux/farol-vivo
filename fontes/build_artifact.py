@@ -59,5 +59,7 @@ async function save(name, blob){
     catch (err) { if (err && err.code === "declined") { status("Download cancelado."); return true; } } }
 ''')
 
+libs = ''.join('<script>' + open('vendor/' + n, encoding='utf-8').read().replace('</script', '<\\/script') + '</script>\n' for n in ('mp4-muxer.js', 'livephoto.js'))
+body = body.replace('<script>', libs + '<script>', 1)
 open(sys.argv[1], 'w', encoding='utf-8').write(body)
 print('ok ->', sys.argv[1])

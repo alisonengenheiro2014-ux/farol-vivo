@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0c0e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Farol Alto"><title>Farol Alto</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>html,body{margin:0}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}img{max-width:100%}</style></head><body><title>Farol Alto</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0c0e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Farol Alto"><title>Farol Alto</title><script src="vendor/mp4-muxer.js"></script><script src="vendor/livephoto.js"></script><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><style>html,body{margin:0}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}img{max-width:100%}</style></head><body><title>Farol Alto</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -343,7 +343,8 @@ input[type=range]{accent-color:var(--acc1)}
           <div class="tools" style="justify-content:flex-start;margin-top:10px"></div>
         </div>
         <div class="tools" style="justify-content:flex-start">
-          <button class="btn main" id="exp">Gerar vídeo</button>
+          <button class="btn main" id="live">Salvar como Live Photo (iPhone)</button>
+          <button class="btn" id="exp">Gerar vídeo</button>
           <button class="btn" id="png">Salvar imagem acesa</button>
         </div>
         <p id="status"></p>
@@ -352,12 +353,12 @@ input[type=range]{accent-color:var(--acc1)}
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
           <ol class="steps2" data-os="ios">
-            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>. Ele vai para o app Fotos.</span></li>
-            <li><b>Baixe o intoLive</b><span>App grátis na App Store (“intoLive – Live Wallpapers”). Ele transforma o vídeo em Live Photo.</span></li>
-            <li><b>Crie a Live Photo</b><span>No intoLive: <i>Novo Projeto</i> › escolha o vídeo do Farol Alto › em <i>Aparar</i> deixe os 3 segundos › <i>Done</i> › salvar como Live Photo.</span></li>
-            <li><b>Use como fundo</b><span>No app Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
+            <li><b>Salve a Live Photo</b><span>Toque em “Salvar como Live Photo (iPhone)” e depois em <i>Salvar 2 itens</i> (ou <i>Salvar Imagem</i>). Ela vai para o app Fotos.</span></li>
+            <li><b>Confira o “LIVE”</b><span>No Fotos, a foto deve ter o selo <i>LIVE</i> no canto. Se não tiver, use o plano B abaixo.</span></li>
+            <li><b>Use como fundo</b><span>Na Live Photo, toque em Compartilhar › <i>Imagem de Fundo</i>.</span></li>
             <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
             <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
+            <li><b>Plano B (sem o selo LIVE)</b><span>Toque em “Gerar vídeo”, salve o vídeo e converta no app grátis <i>intoLive</i> (Novo Projeto › vídeo › Done), depois siga o passo 3.</span></li>
           </ol>
           <ol class="steps2" data-os="sam" hidden>
             <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na Galeria.</span></li>
@@ -1545,15 +1546,78 @@ async function save(name, blob){
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); status("Baixado: " + name); return true; }
   catch (e) { return false; }
 }
+/* Render every frame offline and encode a regular (non-fragmented) H.264 MP4 with WebCodecs + mp4-muxer.
+   Deterministic (no dropped frames) and the format a Live Photo needs. Returns null if the browser can't. */
+async function encodeMP4(EW, EH, fps, seconds, onProg){
+  if (!window.VideoEncoder || !window.Mp4Muxer) return null;
+  const base = {width:EW, height:EH, bitrate:10e6, framerate:fps, avc:{format:"avc"}};
+  let cfg = null;
+  for (const codec of ["avc1.640028", "avc1.4d0028", "avc1.42e028"]) { try { const r = await VideoEncoder.isConfigSupported({...base, codec}); if (r.supported) { cfg = {...base, codec}; break; } } catch (e) {} }
+  if (!cfg) return null;
+  const muxer = new Mp4Muxer.Muxer({target: new Mp4Muxer.ArrayBufferTarget(), video: {codec: "avc", width: EW, height: EH, frameRate: fps}, fastStart: "in-memory"});
+  let failed = null;
+  const enc = new VideoEncoder({output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failed = e; }});
+  enc.configure(cfg);
+  const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH; const octx = oc.getContext("2d");
+  const N = Math.round(fps*seconds);
+  for (let i = 0; i < N; i++) {
+    const t = i/fps; render(octx, EW, EH, Math.min(t, DUR), false, t);
+    const vf = new VideoFrame(oc, {timestamp: Math.round(i*1e6/fps), duration: Math.round(1e6/fps)});
+    enc.encode(vf, {keyFrame: i % fps === 0}); vf.close();
+    if (enc.encodeQueueSize > 4 || i % 8 === 0) { await new Promise(r => setTimeout(r, 0)); if (onProg) onProg(i/N); }
+    if (failed) throw failed;
+  }
+  await enc.flush(); enc.close(); muxer.finalize();
+  if (failed) throw failed;
+  return new Blob([muxer.target.buffer], {type: "video/mp4"});
+}
+const canExport = () => S.lights.length > 0 || !!lit;
+const exportSize = () => S.plan === "pro" || PRO_UNLOCKED ? [1080, 1920] : [720, 1280];
+async function shareFiles(files, label){
+  try { if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files, title: "Farol Alto"}); status(label); return true; } }
+  catch (e) { if (e && e.name === "AbortError") { status("Cancelado."); return true; } }
+  for (const f of files) await save(f.name, f);
+  return true;
+}
+$("live").addEventListener("click", async () => {
+  if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
+  if (!window.LivePhotoMaker) { status("Live Photo indisponível neste navegador. Use “Gerar vídeo” e o plano B."); return; }
+  const btn = $("live"); btn.disabled = true;
+  try {
+    const [EW, EH] = exportSize();
+    status("Criando a Live Photo… 0%");
+    const mp4 = await encodeMP4(EW, EH, 30, EXPORT_LEN, p => status("Criando a Live Photo… " + Math.round(p*100) + "%"));
+    if (!mp4) { status("Este navegador não gera MP4 (precisa de Safari 16.4+ ou Chrome recente). Use “Gerar vídeo” e o plano B."); return; }
+    /* key photo = the lit car (what the lock screen shows at rest) */
+    const kc = document.createElement("canvas"); kc.width = EW; kc.height = EH; render(kc.getContext("2d"), EW, EH, DUR, false, DUR);
+    const keyJpg = await new Promise(r => kc.toBlob(r, "image/jpeg", 0.95));
+    const live = await LivePhotoMaker.makeLivePhoto(new File([mp4], "farol-alto.mp4", {type: "video/mp4"}), {stillTime: Math.min(EXPORT_LEN - 0.2, 2.8), photo: keyJpg});
+    const base = "FarolAlto_" + Date.now().toString(36).toUpperCase();
+    const files = [new File([live.photo], base + ".JPG", {type: "image/jpeg"}), new File([live.video], base + ".MOV", {type: "video/quicktime"})];
+    const v = $("out"); v.src = URL.createObjectURL(mp4); v.hidden = false; v.play().catch(() => {});
+    status("Live Photo pronta. Toque em “Salvar 2 itens” para ir para o Fotos.");
+    await shareFiles(files, "Pronto: veja no app Fotos se apareceu o selo LIVE.");
+  } catch (e) { status("Não deu para criar a Live Photo: " + ((e && e.message) || e)); }
+  finally { btn.disabled = false; }
+});
 function pickMime(){
   if (!window.MediaRecorder) return null;
   return [["video/mp4;codecs=avc1.640028","mp4"],["video/mp4","mp4"],["video/webm;codecs=vp9","webm"],["video/webm","webm"]].find(([m]) => MediaRecorder.isTypeSupported(m)) || null;
 }
 $("exp").addEventListener("click", async () => {
-  if (!S.lights.length) { status("Marque os faróis primeiro (passo 2)."); return; }
+  if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
+  try {
+    const [W0, H0] = exportSize(); $("exp").disabled = true;
+    const mp4 = await encodeMP4(W0, H0, 30, EXPORT_LEN, p => status("Gerando vídeo… " + Math.round(p*100) + "%"));
+    if (mp4) {
+      const v = $("out"); v.src = URL.createObjectURL(mp4); v.hidden = false; v.play().catch(() => {});
+      status("Vídeo pronto (MP4)."); await save("farol-alto.mp4", mp4); $("exp").disabled = false; return;
+    }
+  } catch (e) { /* fall back to real-time recording */ }
+  $("exp").disabled = false;
   const mt = pickMime(); if (!mt) { status("Este navegador não grava vídeo. Tente Chrome ou Safari atualizados."); return; }
   const btn = $("exp"); btn.disabled = true; status("Gravando… deixe esta tela aberta (3 s).");
-  const [EW, EH] = S.plan === "pro" ? [1080, 1920] : [720, 1280];
+  const [EW, EH] = exportSize();
   const oc = document.createElement("canvas"); oc.width = EW; oc.height = EH; const octx = oc.getContext("2d");
   render(octx, EW, EH, 0, false);
   const stream = oc.captureStream(30), chunks = [];
