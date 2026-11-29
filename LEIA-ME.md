@@ -24,3 +24,20 @@ estilos Neblina (BMW) e Fachos (Audi), filtro noite regulável, pinça para zoom
   `python3 fontes/build_artifact.py saida.html` e publique como artifact junto com `demo.jpg` e `logo.png`.
 - `worker/` é o servidor (Cloudflare Worker): chave da OpenAI escondida, código do dono, planos e créditos.
   Veja `worker/LEIA-ME.md` para instalar.
+
+## Grátis x Pro (fase de testes: tudo liberado)
+No `index.html`, `const PRO_UNLOCKED = true;` deixa tudo liberado para os testes.
+Quando o pagamento estiver pronto, troque para `false` e o app passa a respeitar o plano:
+
+| Recurso | Grátis | Pro |
+|---|---|---|
+| Acender farol (efeito do app), neblina, fachos, joystick, cores | sim | sim |
+| Sequencial (Audi), piscar | sim | sim |
+| Vídeo | 720×1280 com logo do canal | 1080×1920, logo do canal opcional |
+| Logo da marca + nome do carro, posição livre, tamanho | não | sim |
+| Detecção de faróis por IA | sim (limite a definir) | sim |
+| Foto acesa gerada por IA (OpenAI) | não | créditos |
+
+Logos das marcas: Simple Icons (simpleicons.org, dados CC0). Os símbolos são marcas registradas dos donos;
+marcas que não estão no Simple Icons (BYD, Mercedes-Benz, GWM, Haval, Chery, JAC, Jaguar, Land Rover, Lexus,
+Alfa Romeo, Dodge, Cupra, Troller) aparecem com o nome escrito.
