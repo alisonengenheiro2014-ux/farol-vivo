@@ -20,6 +20,19 @@ h1{font:800 clamp(38px,5vw,54px)/1 "Barlow Condensed",sans-serif;letter-spacing:
 .stage{position:sticky;top:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
 .phone{position:relative;height:min(72svh,740px);aspect-ratio:9/16;border-radius:34px;overflow:hidden;background:#000;box-shadow:0 0 0 8px #1c1f23,0 0 0 9px #33383e}
 .phone canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.watermark-options{position:absolute;z-index:2;left:59.5%;top:82.5%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer}
+.watermark-options span,.watermark-close{display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:#17191e;color:#fff;font:600 20px/1 Barlow,sans-serif}
+.watermark-options span{width:24px;height:24px;box-shadow:0 2px 8px #0008}
+.watermark-options:hover span{background:#313541}
+.tip:not([hidden]) ~ .watermark-options{display:none}
+.watermark-dialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(392px, calc(100% - 32px));max-height:calc(100dvh - 32px);padding:26px;border:1px solid #383039;border-radius:22px;background:radial-gradient(ellipse at 12% 0%,#44171e 0%,transparent 55%),#121419;color:#f5f7fa;box-shadow:0 22px 72px #000a}
+.watermark-dialog::backdrop{background:rgba(0,0,0,.72)}
+.watermark-dialog form{display:grid;gap:12px}
+.watermark-dialog h2{margin:0;font:800 clamp(27px,7vw,35px)/1.05 "Barlow Condensed",sans-serif}
+.watermark-dialog p{margin:0;color:#c1c5d0;line-height:1.4}
+.watermark-dialog img{width:64px;height:64px;object-fit:contain}
+.watermark-close{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;cursor:pointer}
+.watermark-dialog .btn{width:100%}
 .lock{position:absolute;inset:0;pointer-events:none;color:#fff;text-align:center;padding-top:9%;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 .lock .d{font:600 15px/1 Barlow,sans-serif}
 .lock .t{font:600 clamp(52px,9vw,78px)/1.05 Barlow,sans-serif;letter-spacing:-.02em}
@@ -186,7 +199,9 @@ input[type=range]{accent-color:var(--acc1)}
   <p class="lede">Foto do seu carro vira tela de bloqueio animada: quando você desbloqueia o celular, o farol acende.</p>
   <div class="grid">
     <div class="stage">
-      <div class="phone"><canvas id="cv" width="540" height="960"></canvas><canvas id="lens" width="540" height="300" hidden></canvas><span class="lensTag" id="lensTag" hidden>Lupa do farol</span><div class="tip" id="tip" hidden></div><div class="lock" id="lock" hidden><div class="d" id="ld"></div><div class="t" id="lt"></div></div></div>
+      <div class="phone"><canvas id="cv" width="540" height="960"></canvas><canvas id="lens" width="540" height="300" hidden></canvas><span class="lensTag" id="lensTag" hidden>Lupa do farol</span><div class="tip" id="tip" hidden></div><div class="lock" id="lock" hidden><div class="d" id="ld"></div><div class="t" id="lt"></div></div>
+        <button class="watermark-options" id="watermarkOptions" type="button" aria-label="Opções da marca d’água" aria-haspopup="dialog" aria-controls="watermarkDialog"><span aria-hidden="true">×</span></button>
+      </div>
       <div class="tools">
         <div class="seg" id="mode" hidden><button data-v="lights" aria-pressed="true">Marcar faróis</button><button data-v="frame" aria-pressed="false">Mover foto</button></div>
         <button class="btn" id="fit" hidden>Foto inteira</button>
@@ -407,6 +422,17 @@ input[type=range]{accent-color:var(--acc1)}
     </div>
   </div>
 </div>
+
+<dialog class="watermark-dialog" id="watermarkDialog" aria-labelledby="watermarkTitle" aria-describedby="watermarkDescription">
+  <form method="dialog">
+    <button class="watermark-close" aria-label="Fechar" autofocus>×</button>
+    <img src="logo.png" alt="Garagem de 0 a 100" width="64" height="64">
+    <h2 id="watermarkTitle">Remover a marca d’água?</h2>
+    <p id="watermarkDescription">Com o Farol Alto Pro, você pode exportar sem a marca da Garagem de 0 a 100.</p>
+    <button class="btn main" id="watermarkPro" type="button" hidden>Testar Pro sem a marca</button>
+    <button class="btn">Manter marca d’água</button>
+  </form>
+</dialog>
 
 <script>
 {
@@ -887,8 +913,9 @@ function render(c, W, H, t, guides, ft = t){
 }
 /* channel logo: always on the free version, optional on Pro */
 let wmImg = new Image(); wmImg.src = "logo.png";
+const hasWatermark = () => S.plan !== "pro" || S.keepLogo;
 function drawWatermark(c, W, H){
-  if (S.plan === "pro" && !S.keepLogo) return;
+  if (!hasWatermark()) return;
   c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 0.92;
   const y = H*0.875;
   if (wmImg && wmImg.naturalWidth) {
@@ -1295,6 +1322,7 @@ $("aiForget").addEventListener("click", () => { AI.key = ""; $("aiKey").value = 
 refreshAIUI();
 function planUI(){
   const pro = S.plan === "pro"; $("keepRow").hidden = !pro;
+  $("watermarkOptions").hidden = !hasWatermark();
   $("expInfo").textContent = pro ? "Pro: vídeo de 3 segundos em 1080×1920" + (S.keepLogo ? ", com a logo do canal." : ", sem logo.") : "Grátis: vídeo de 3 segundos em 720×1280, com a logo do canal. Na versão Pro sai em 1080×1920 e a logo é opcional.";
 }
 seg("plan", "plan", () => { planUI(); proUI(); }); planUI(); connect();
@@ -1449,6 +1477,19 @@ seg("tmode", "tmode", hold);
 $("showTitle").addEventListener("change", e => { S.showTitle = e.target.checked; hold(); });
 /* TEST: everything unlocked while we build. Set to false when the payment/Pro unlock is ready. */
 const PRO_UNLOCKED = true;
+$("watermarkOptions").addEventListener("click", () => {
+  const action = $("watermarkPro"), pro = S.plan === "pro";
+  action.hidden = !pro && !PRO_UNLOCKED;
+  action.textContent = pro ? "Remover a marca" : "Testar Pro sem a marca";
+  $("watermarkDialog").showModal();
+});
+$("watermarkPro").addEventListener("click", () => {
+  if (S.plan !== "pro" && !PRO_UNLOCKED) return;
+  if ($("keepLogo").checked) $("keepLogo").click();
+  if (S.plan !== "pro") document.querySelector('#plan [data-v="pro"]').click();
+  $("watermarkDialog").close();
+  $("replay").focus({preventScroll:true});
+});
 function proUI(){ const pro = PRO_UNLOCKED || S.plan === "pro"; $("proNote").textContent = pro ? "Arraste o nome/logo na prévia para colocar onde quiser. Com dois dedos em cima dele, aumenta ou diminui." : "Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia). Na versão grátis só aparece a logo do canal."; }
 proUI();
 /* ---------- example cars: a real "off" photo + a real "on" photo of the same shot ---------- */
