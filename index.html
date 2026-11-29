@@ -134,10 +134,49 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
 #zOut,#zIn{min-width:44px;font-size:20px;line-height:1;padding:6px 12px}
 .stage .hint{display:none}
 }
+
+/* ================= 2026 refresh ================= */
+:root{--bg:#07080a;--panel:rgba(22,25,30,.72);--line:rgba(255,255,255,.08);--ink:#f2f4f7;--mute:#8f98a3;--ice:#9fd3ff;--ice2:#e8f4ff;--acc1:#7cc4ff;--acc2:#b7e3ff}
+html,body{background:radial-gradient(1200px 600px at 50% -10%,rgba(124,196,255,.16),transparent 60%),radial-gradient(800px 400px at 100% 100%,rgba(124,196,255,.06),transparent 60%),#07080a;background-attachment:fixed}
+body{font-family:Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;padding-top:max(12px,env(safe-area-inset-top))}
+.topbar{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.tlogo{width:38px;height:38px;border-radius:50%;box-shadow:0 0 0 1px var(--line),0 4px 14px rgba(0,0,0,.5)}
+.ttxt{display:flex;flex-direction:column;line-height:1.05}
+.ttxt h1{font:800 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;margin:0}
+.ttxt span{font-size:12px;color:var(--mute)}
+.tpill{margin-left:auto;font:700 11px Barlow,sans-serif;color:var(--acc1);border:1px solid rgba(124,196,255,.35);border-radius:999px;padding:3px 9px}
+.lede,.install{display:none!important}
+.phone{border-radius:30px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 0 7px #121418,0 0 0 8px rgba(255,255,255,.08),0 30px 80px -20px rgba(124,196,255,.35)}
+.btn{background:rgba(255,255,255,.06);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .12s,background .2s,border-color .2s}
+.btn:active{transform:scale(.97)}
+.btn.main{background:linear-gradient(135deg,var(--acc2),var(--acc1));color:#06121e;border:0;box-shadow:0 8px 24px -8px rgba(124,196,255,.7)}
+.seg button{background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:linear-gradient(135deg,var(--acc2),var(--acc1));color:#06121e;border-color:transparent}
+.steps{gap:12px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.step h2{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.note{color:var(--mute)}
+input[type=range]{accent-color:var(--acc1)}
+.row output{color:var(--acc2)}
+.joy{background:radial-gradient(circle at 50% 40%,#1b2028,#0a0c0f 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 30px -10px rgba(124,196,255,.35)}
+.tabs{display:flex;gap:4px;padding:5px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line);position:sticky;top:10px;z-index:4;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:13px;background:none;color:var(--mute);font:700 14px Barlow,sans-serif;cursor:pointer}
+.tabs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected=true]{background:rgba(124,196,255,.14);color:var(--ice2)}
+@media(max-width:760px){
+.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.topbar{margin-bottom:8px}.tlogo{width:32px;height:32px}.ttxt h1{font-size:21px}
+.stage{background:linear-gradient(#07080a 85%,rgba(7,8,10,0))!important;box-shadow:none!important}
+.tabs{position:fixed;left:10px;right:10px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;background:rgba(14,16,20,.86);box-shadow:0 10px 30px rgba(0,0,0,.6);padding:6px}
+.tabs button{flex-direction:column;gap:2px;font-size:11px;min-height:52px}
+.tabs svg{width:22px;height:22px}
+.step{border-radius:20px;padding:16px}
+}
 </style>
 
 <div class="wrap">
-  <h1>Farol Alto</h1>
+  <header class="topbar"><img class="tlogo" src="logo.png" alt=""><div class="ttxt"><h1>Farol Alto</h1><span>by Garagem de 0 a 100</span></div><span class="tpill">Beta</span></header>
   <p class="install" id="install" hidden>Instale: no iPhone toque em Compartilhar › “Adicionar à Tela de Início”. No Android, menu ⋮ › “Instalar app”.</p>
   <p class="lede">Foto do seu carro vira tela de bloqueio animada: quando você desbloqueia o celular, o farol acende.</p>
   <div class="grid">
@@ -163,8 +202,9 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
     </div>
 
     <div class="steps">
-      <section class="step">
-        <h2><b>1</b>Foto do carro</h2>
+      <nav class="tabs" id="tabs" role="tablist"><button role="tab" data-tab="foto" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button><button role="tab" data-tab="farol" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c0-3 3-6 8-6h2v12h-2c-5 0-8-3-8-6z"/><path d="M16 8l5-2M16 12h5M16 16l5 2"/></svg><span>Farol</span></button><button role="tab" data-tab="luz" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Luz</span></button><button role="tab" data-tab="marca" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg><span>Marca</span></button><button role="tab" data-tab="salvar" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg><span>Salvar</span></button></nav>
+      <section class="step" data-panel="foto">
+        <h2>Foto do carro</h2>
         <div class="ideal">
           <svg viewBox="0 0 90 160" aria-label="Enquadramento ideal" role="img">
             <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#22262b"/></linearGradient>
@@ -219,8 +259,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <div class="qa" id="qa" aria-live="polite"></div>
       </section>
 
-      <section class="step">
-        <h2><b>2</b>Faróis</h2>
+      <section class="step" data-panel="farol">
+        <h2>Faróis</h2>
         <p>A marcação tracejada tem que cobrir a lente do farol. O app acende as partes que já existem no farol da foto.</p>
         <div class="row"><span>Largura</span><input type="range" id="w" min="0.03" max="0.25" step="0.001"><output id="wO"></output></div>
         <div class="row"><span>Altura</span><input type="range" id="aspect" min="0.2" max="1" step="0.01"><output id="aspectO"></output></div>
@@ -253,8 +293,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         </div>
       </section>
 
-      <section class="step">
-        <h2><b>3</b>Clima</h2>
+      <section class="step" data-panel="luz">
+        <h2>Clima</h2>
         <div class="row"><span>Filtro noite</span><input type="range" id="nightAmt" min="0" max="1" step="0.01"><output id="nightAmtO"></output></div>
         <p class="hint2" id="nightNote"></p>
         <div class="row"><span>Clarear / escurecer</span><input type="range" id="dark" min="-0.5" max="0.7" step="0.01"><output id="darkO"></output></div>
@@ -270,8 +310,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <label class="check"><input type="checkbox" id="showLock"> Ver relógio da tela de bloqueio</label>
       </section>
 
-      <section class="step">
-        <h2><b>4</b>Nome e marca <span class="pro">Pro</span></h2>
+      <section class="step" data-panel="marca">
+        <h2>Nome e marca <span class="pro">Pro</span></h2>
         <p class="hint3" id="proNote">Recurso Pro: nome do carro, marca e logo na tela, na posição que você quiser (arraste na prévia).</p>
         <label class="lab">Marca</label>
         <div class="brands" id="brands" role="listbox" aria-label="Marca"></div>
@@ -288,8 +328,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <label class="check"><input type="checkbox" id="showTitle" checked> Mostrar nome/logo no vídeo</label>
       </section>
 
-      <section class="step">
-        <h2><b>5</b>Salvar</h2>
+      <section class="step" data-panel="salvar">
+        <h2>Salvar</h2>
         <p id="expInfo">Gera um vídeo de 3 segundos, pronto para tela de bloqueio.</p>
         <div class="plan">
           <label class="lab">Versão (teste: o pagamento ainda não está ligado)</label>
@@ -312,8 +352,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
           </ol>
         </details>
       </section>
-      <section class="step">
-        <h2><b>⚙</b>Acesso à IA</h2>
+      <section class="step" data-panel="salvar">
+        <h2>Acesso à IA</h2>
         <p>Digite seu código de acesso (Pro, Super Pro ou do dono). A IA roda no servidor do Farol Alto: nenhuma chave fica no aparelho.</p>
         <label class="lab" for="aiCode">Código de acesso</label>
         <input type="password" id="aiCode" autocomplete="off" placeholder="FA-XXXX-XXXX">
@@ -344,7 +384,7 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
           <div class="tools" style="justify-content:flex-start;margin-top:12px"><button class="btn" id="aiSave">Salvar</button><button class="btn" id="aiForget">Apagar chave</button></div>
         </details>
       </section>
-      <p class="note">Sem a IA, nada sai do seu aparelho. Com a IA, a foto vai para o servidor do Farol Alto e para a OpenAI, só para análise e geração.</p>
+      <p class="note" data-panel="salvar">Sem a IA, nada sai do seu aparelho. Com a IA, a foto vai para o servidor do Farol Alto e para a OpenAI, só para análise e geração.</p>
     </div>
   </div>
 </div>
@@ -1422,6 +1462,15 @@ async function useModel(m){
   } catch (e) { setTip("Não consegui abrir o carro de exemplo.", 4000); }
 }
 $("mgrid").addEventListener("click", e => { const b = e.target.closest(".mcard"); if (!b) return; const m = MODELS.find(x => x.id === b.dataset.id); if (m) useModel(m); });
+/* ---------- tabs ---------- */
+function setTab(tab){
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+  document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== tab; });
+  try { localStorage.setItem("fv_tab", tab); } catch (e) {}
+  const st = document.querySelector(".steps"); if (st && window.matchMedia("(max-width:760px)").matches) { const y = st.getBoundingClientRect().top + window.scrollY - (document.querySelector(".stage").offsetHeight || 0); if (window.scrollY > y) window.scrollTo({top: Math.max(0, y)}); }
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
+{ let t0 = "foto"; try { t0 = localStorage.getItem("fv_tab") || "foto"; } catch (e) {} setTab(t0); }
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
 $("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; dirty = true; playStart = performance.now(); editUntil = 0; });
