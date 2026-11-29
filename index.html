@@ -511,8 +511,8 @@ function drawLensFill(g, k, a){
   for (const poly of S.lens) {
     if (poly.length < 3) continue;
     g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(p.x*k, p.y*k) : g.moveTo(p.x*k, p.y*k)); g.closePath();
-    g.shadowColor = `rgba(200,210,225,${0.25*a})`; g.shadowBlur = lensH(k)*0.2;
-    g.fillStyle = `rgba(120,128,140,${0.16*a})`; g.fill();
+    g.shadowColor = `rgba(170,180,195,${0.18*a})`; g.shadowBlur = lensH(k)*0.6;
+    g.fillStyle = `rgba(110,118,130,${0.09*a})`; g.fill();
   }
   g.restore();
 }
@@ -529,7 +529,6 @@ function drawLED(g, tint, k){
   const t = tint.join(","), lw = clamp(lensH(k)*0.12*S.ledW, 1.2, 30);
   g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
   drawLensFill(g, k, 1);
-  strokeLEDPaths(g, S.lens, k, lw*0.4, t, 0.4, true);
   strokeLEDPaths(g, S.drl, k, lw, t, 1, false);
   for (const p of S.proj) {
     const r = Math.max(2, p.r*k), gr = g.createRadialGradient(p.x*k, p.y*k, 0, p.x*k, p.y*k, r);
@@ -545,7 +544,7 @@ function drawLEDLive(c, X, prog, ft){
   const lw = clamp(lensH(sc)*0.12*S.ledW, 1.2, 30), steps = 10, p = Math.min(1, Math.ceil(prog*steps)/steps);
   const pulse = prog >= 1 ? 1 + 0.04*Math.sin(ft*7.3) : 1;
   c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
-  if (S.lens.length) { const la = clamp((prog - 0.5)/0.5, 0, 1); c.save(); c.translate(X.ox, X.oy); drawLensFill(c, sc, la); strokeLEDPaths(c, S.lens, sc, lw*0.4, t, 0.4*la, true); c.restore(); c.globalCompositeOperation = "lighter"; }
+  if (S.lens.length) { const la = clamp((prog - 0.5)/0.5, 0, 1); c.save(); c.translate(X.ox, X.oy); drawLensFill(c, sc, la); c.restore(); c.globalCompositeOperation = "lighter"; }
   for (const poly of S.drl) {
     const pts = poly.map(q => ({x:X.ox + q.x*sc, y:X.oy + q.y*sc}));
     let total = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); seg.push(d); total += d; }
