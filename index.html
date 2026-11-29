@@ -47,6 +47,7 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+.sm{display:none}
 .beamPanel{display:flex;gap:14px;align-items:center;justify-content:center;width:100%;max-width:560px;padding:4px 0}
 .joyWrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 .joy{position:relative;width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#232830,#0f1113 70%);border:1px solid var(--line);touch-action:none;cursor:grab;outline:none}
@@ -57,7 +58,16 @@ input[type=file]{display:none}
 .bpOpts{display:flex;flex-direction:column;gap:6px;min-width:0}
 .seg.mini{gap:4px}
 .seg.mini button{min-height:34px;padding:6px 11px;font-size:13px}
-@media(max-width:760px){.joy{width:96px;height:96px}.beamPanel{gap:10px}.seg.mini button{padding:6px 9px}}
+@media(max-width:760px){
+.joy{width:84px;height:84px}.joyKnob{width:32px;height:32px;margin:-16px 0 0 -16px}.joyLab{font-size:11px}
+.beamPanel{gap:10px;padding:0}.bpOpts{gap:4px}.seg.mini button{min-height:30px;padding:4px 9px;font-size:12.5px}
+.stage:has(#beamPanel:not([hidden])) .phone{height:min(36svh,360px)}
+.stage .tools{gap:5px;flex-wrap:nowrap}
+.stage .tools .btn{min-height:36px;padding:6px 11px;font-size:13.5px;white-space:nowrap}
+#zOut,#zIn{min-width:36px!important;padding:4px 8px!important}
+.lg{display:none}.sm{display:inline}
+.joy{width:76px;height:76px}
+}
 .close{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .hint3{font-size:14px;color:var(--mute);margin:0 0 10px}
 .ba{margin-top:12px}
@@ -117,11 +127,11 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
     <div class="stage">
       <div class="phone"><canvas id="cv" width="540" height="960"></canvas><canvas id="lens" width="540" height="300" hidden></canvas><span class="lensTag" id="lensTag" hidden>Lupa do farol</span><div class="tip" id="tip" hidden></div><div class="lock" id="lock" hidden><div class="d" id="ld"></div><div class="t" id="lt"></div></div></div>
       <div class="tools">
-        <div class="seg" id="mode"><button data-v="lights" aria-pressed="true">Marcar faróis</button><button data-v="frame" aria-pressed="false">Mover foto</button></div>
-        <button class="btn" id="fit">Foto inteira</button>
+        <div class="seg" id="mode" hidden><button data-v="lights" aria-pressed="true">Marcar faróis</button><button data-v="frame" aria-pressed="false">Mover foto</button></div>
+        <button class="btn" id="fit" hidden>Foto inteira</button>
         <span class="zgrp"><button class="btn" id="zOut" aria-label="Diminuir zoom">−</button><button class="btn" id="zIn" aria-label="Aumentar zoom">+</button></span>
-        <button class="btn" id="replay">Simular desbloqueio</button>
-        <button class="btn main" id="genLit2">Acender com IA</button>
+        <button class="btn" id="replay"><span class="lg">Simular desbloqueio</span><span class="sm">▶ Simular</span></button>
+        <button class="btn main" id="genLit2"><span class="lg">Acender com IA</span><span class="sm">✦ Acender IA</span></button>
       </div>
       <div class="beamPanel" id="beamPanel" hidden>
         <div class="joyWrap"><div class="joy" id="joy" role="slider" aria-label="Direção e tamanho do facho" tabindex="0"><svg class="joyRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/></svg><div class="joyKnob" id="joyKnob"></div></div><span class="joyLab">Facho: arraste</span></div>
@@ -1043,7 +1053,7 @@ function applyAI(r){
   if (!framed && box) framed = autoFrameBox(box);
   const issues = Array.isArray(r.issues) ? r.issues.map(String).slice(0, 3) : [];
   $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (estilo fachos)" : "de frente (estilo neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
-  setTip("Pronto: faróis detectados. Use dois dedos para mover e dar zoom na foto, se quiser.", 5000);
+  setTip("Pronto: faróis detectados. Arraste a foto com um dedo e use dois dedos para dar zoom.", 5000);
   S.beamLen = 1; quality(); editUntil = performance.now() + 1500; playStart = editUntil;
   bpSync(); requestAnimationFrame(joyUI);
 }
@@ -1191,13 +1201,13 @@ function currentHeading(){
   return 90 + S.beamDir;
 }
 function joyUI(){
-  const joy = $("joy"), R0 = joy.clientWidth/2 - 22; if (R0 <= 0) return;
+  const joy = $("joy"), R0 = joy.clientWidth/2 - $("joyKnob").clientWidth/2 - 2; if (R0 <= 0) return;
   const a = currentHeading()*Math.PI/180, r = R0*clamp((S.beamLen - 0.4)/1.2, 0.15, 1);
   $("joyKnob").style.transform = `translate(${Math.cos(a)*r}px, ${Math.sin(a)*r}px)`;
 }
 let joyDrag = false;
 function joyMove(e){
-  const rc = $("joy").getBoundingClientRect(), R0 = rc.width/2 - 22;
+  const rc = $("joy").getBoundingClientRect(), R0 = rc.width/2 - $("joyKnob").clientWidth/2 - 2;
   const dx = e.clientX - (rc.left + rc.width/2), dy = e.clientY - (rc.top + rc.height/2), d = Math.hypot(dx, dy);
   if (d > R0*0.12) { S.heading = Math.atan2(dy, dx)*180/Math.PI; S.beamDir = 0; setCtl("beamDir"); }
   S.beamLen = 0.4 + 1.2*clamp(d/R0, 0.15, 1);
