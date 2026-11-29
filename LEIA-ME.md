@@ -20,5 +20,7 @@ estilos Neblina (BMW) e Fachos (Audi), filtro noite regulável, pinça para zoom
 ## Onde mexer agora
 - `index.html` (raiz) é a versão atual do app. As mudanças são feitas direto nele.
   A pasta `fontes/` guarda os arquivos da primeira versão (protótipo) e o mapa de luz medido.
+- Versão de testes dentro do Claude (IA pela conta do Claude, sem chave): gere com
+  `python3 fontes/build_artifact.py saida.html` e publique como artifact junto com `demo.jpg` e `logo.png`.
 - `worker/` é o servidor (Cloudflare Worker): chave da OpenAI escondida, código do dono, planos e créditos.
   Veja `worker/LEIA-ME.md` para instalar.
