@@ -343,7 +343,7 @@ const TPL = {left:{x:0.24,y:0.595}, right:{x:0.70,y:0.595}, spacing:0.46, car:{l
   tol:{spacing:[0.40,0.52], y:[0.55,0.64], gap:0.5, minSide:1000}};
 const PW = 1080, PH = 1920;
 const S = {mode:"lights", zoom:1, panX:0, panY:0, lights:[{x:234,y:835},{x:784,y:835}], w:0.064, aspect:0.5, tilt:-8,
-  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"left", fill:0.15, fillAuto:true, beamLen:1, smoke:0.8, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, tx:0.5, tsize:1, showTitle:true, plan:"free", keepLogo:false};
+  color:"led", gain:2.2, sens:0.7, bloom:0.8, dark:0.3, fog:1, dir:"center", fill:0.15, fillAuto:true, beamLen:1, smoke:0.8, drl:[], proj:[], ledW:1, carW:0, nightAmt:0, ground:"fog", ramp:"snap", beamDir:0, heading:null, view:"frontal", flicker:false, text:"", tcolor:"#ffffff", ty:0.27, tx:0.5, tsize:1, showTitle:true, plan:"free", keepLogo:false};
 let img = new Image(), logo = null, editing = false, playStart = performance.now(), editUntil = 0;
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 const $ = id => document.getElementById(id);
@@ -939,7 +939,7 @@ seg("color", "color", () => { dirty = true; baOn = null; drawBA(); });
 let nightRaf = 0;
 $("nightAmt").addEventListener("input", () => { $("nightNote").textContent = ""; cancelAnimationFrame(nightRaf); nightRaf = requestAnimationFrame(() => { buildNight(); plateDirty = true; }); });
 const syncGround = seg("ground", "ground", groundUI); const syncRamp = seg("ramp", "ramp", () => { dirty = true; bpSync && bpSync(); playStart = performance.now(); editUntil = 0; });
-function groundUI(){ if (typeof joyUI === "function") requestAnimationFrame(joyUI); const beams = S.ground === "beams"; $("beamRow").hidden = !beams; $("dir").hidden = beams; $("dirLab").hidden = beams; }
+function groundUI(){ if (typeof joyUI === "function") requestAnimationFrame(joyUI); /* direction is set with the joystick now */ $("beamRow").hidden = true; $("dir").hidden = true; $("dirLab").hidden = true; }
 groundUI();
 $("fill").addEventListener("input", () => { S.fillAuto = false; }); seg("dir", "dir"); seg("tcolor", "tcolor");
 const pct = v => Math.round(v*100)+"%";
@@ -1114,7 +1114,7 @@ function applyAI(r){
   S.view = String(r.view || "frontal"); const angled = S.view.startsWith("three_quarter") || S.view === "side";
   S.heading = Number.isFinite(+r.beam_heading_deg) ? clamp(+r.beam_heading_deg, -180, 360) : null; S.beamDir = 0;
   S.ground = angled ? "beams" : "fog"; S.ramp = (S.drl.length && ["led_strip", "angel_eye"].includes(r.headlight_type)) ? "seq" : angled ? "soft" : "snap"; if (angled) S.color = "xenon"; S.flicker = false; $("flicker").checked = false;
-  if (["left","center","right"].includes(r.road_direction)) S.dir = r.road_direction;
+
   if (r.scene_brightness === "bright") { S.nightAmt = Math.max(S.nightAmt, 0.5); S.dark = 0.05; } else if (r.scene_brightness === "dark") { S.nightAmt = 0; }
   ["w","aspect","tilt","sens","fill","beamDir","nightAmt","dark"].forEach(setCtl);
   syncGround(); syncRamp(); groundUI(); document.querySelectorAll("#color button, #dir button").forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.v === S[bt.parentElement.id === "color" ? "color" : "dir"])));
