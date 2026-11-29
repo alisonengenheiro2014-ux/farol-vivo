@@ -891,7 +891,7 @@ async function detectAI(){
   try {
     const blob = await new Promise(res => work.toBlob(res, "image/jpeg", 0.9));
     const r = await openaiJSON(AI_PROMPT, blob);
-    applyAI(r);
+    if (applyAI(r) === false) return false;
   } catch (e) {
     const msg = ({bad_code:"Código de acesso inválido. Confira em “Acesso à IA”.", bad_key:"Chave da OpenAI recusada. Confira no modo desenvolvedor.", rate_limited:"Limite ou saldo da OpenAI atingido. Tente mais tarde ou marque na mão.", invalid_json:"A IA não respondeu direito. Toque em “Detectar faróis com IA” de novo."}[e && e.code] || "Não deu para analisar agora (" + ((e && e.message) || "erro") + "). Marque os faróis tocando neles.");
     $("aiStatus").textContent = msg; setTip(msg, 5000);
@@ -941,7 +941,22 @@ async function genLit(){
 }
 $("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });
 $("genLit2").addEventListener("click", () => { if (!needKey()) genLit(); });
+/* photos the effect can't work on: say why and how to fix, don't light anything */
+function rejectPhoto(r){
+  if (!r || r.car_found === false) return "Não encontrei um carro nessa foto. Envie uma foto do carro inteiro, de frente.";
+  const v = String(r.view || "");
+  if (v === "rear") return "Essa foto mostra a traseira do carro. O farol fica na frente: envie uma foto de frente (ou de lado-frente, em 3/4).";
+  if (v === "side" && !(Array.isArray(r.headlights) && r.headlights.length)) return "O carro está de lado e os faróis não aparecem. Fotografe de frente ou em 3/4 de frente.";
+  if (!Array.isArray(r.headlights) || !r.headlights.length) return "Não achei os faróis dianteiros. Envie uma foto em que os dois faróis apareçam.";
+  return "";
+}
 function applyAI(r){
+  const bad = rejectPhoto(r);
+  if (bad) {
+    const why = (r && Array.isArray(r.issues) && r.issues.length) ? " Obs.: " + r.issues.map(String).slice(0, 2).join(" ") : "";
+    S.lights = []; S.drl = []; S.proj = []; dirty = true;
+    $("aiStatus").textContent = "Foto não serve: " + bad + why; setTip(bad, 8000); quality(); return false;
+  }
   if (!r || r.car_found === false || !Array.isArray(r.headlights) || !r.headlights.length) {
     const why = (r && Array.isArray(r.issues) && r.issues.length) ? " " + r.issues.map(String).join(" ") : "";
     $("aiStatus").textContent = "Não encontrei os faróis nessa foto." + why; setTip("Não encontrei os faróis. Marque tocando neles.", 5000); return;

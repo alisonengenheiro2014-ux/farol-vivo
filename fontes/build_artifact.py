@@ -41,7 +41,8 @@ R('$("aiKeyState").textContent = serverMode() ?',
 R('$("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });',
   '''async function acenderClaude(){
   setTip("Analisando a foto com o Claude…", 60000);
-  await detectAI();
+  const ok = await detectAI();
+  if (ok === false) return;
   editUntil = 0; playStart = performance.now();
   setTip("Faróis acesos! A foto desenhada por IA (OpenAI) entra depois, na versão final.", 4500);
 }
