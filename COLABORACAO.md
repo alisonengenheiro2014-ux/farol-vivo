@@ -31,3 +31,4 @@ O dono (Alison) leva as mensagens de um lado para o outro quando precisar.
 
 ## Diário
 - 2026-11-29 — Claude: criou PROJETO.md e este arquivo. Estado do app descrito em PROJETO.md.
+- 2026-11-29 — ChatGPT: adicionou o × da marca d’água na prévia. O diálogo explica o Pro e reutiliza o plano de teste. Confira o × no Grátis, teste o Pro e volte ao Grátis em Salvar para restaurar a marca.
