@@ -100,6 +100,7 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <button class="btn" id="fit">Foto inteira</button>
         <span class="zgrp"><button class="btn" id="zOut" aria-label="Diminuir zoom">−</button><button class="btn" id="zIn" aria-label="Aumentar zoom">+</button></span>
         <button class="btn" id="replay">Simular desbloqueio</button>
+        <button class="btn main" id="genLit2">Acender com IA</button>
       </div>
       <p class="hint" id="hint">Toque no meio de cada farol. Arraste para ajustar.</p>
     </div>
@@ -826,7 +827,7 @@ const frameKey = () => [S.zoom, S.panX, S.panY, S.nightAmt, img.src.length].map(
 async function genLit(){
   if (!aiReady() || aiBusy) return;
   if (plateDirty) buildPlate();
-  aiBusy = true; const btn = $("genLit"); btn.disabled = true;
+  aiBusy = true; const btn = $("genLit"); btn.disabled = true; $("genLit2").disabled = true;
   $("litStatus").textContent = "Gerando a foto acesa com IA… pode levar até 1 minuto."; setTip("Gerando a foto com o farol aceso…", 90000);
   try {
     const GW = 1024, GH = 1536, cw = Math.round(GH*PW/PH), x0 = Math.round((GW-cw)/2);
@@ -851,9 +852,10 @@ async function genLit(){
     editUntil = 0; playStart = performance.now();
   } catch (e) {
     $("litStatus").textContent = "Não deu para gerar: " + ((e && e.message) || "erro") ; setTip("Não deu para gerar a foto acesa.", 4000);
-  } finally { aiBusy = false; btn.disabled = false; }
+  } finally { aiBusy = false; btn.disabled = false; $("genLit2").disabled = false; }
 }
 $("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });
+$("genLit2").addEventListener("click", () => { if (!needKey()) genLit(); });
 function applyAI(r){
   if (!r || r.car_found === false || !Array.isArray(r.headlights) || !r.headlights.length) {
     const why = (r && Array.isArray(r.issues) && r.issues.length) ? " " + r.issues.map(String).join(" ") : "";

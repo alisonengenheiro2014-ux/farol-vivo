@@ -63,7 +63,7 @@ const frameKey = () => [S.zoom, S.panX, S.panY, S.nightAmt, img.src.length].map(
 async function genLit(){
   if (!aiReady() || aiBusy) return;
   if (plateDirty) buildPlate();
-  aiBusy = true; const btn = $("genLit"); btn.disabled = true;
+  aiBusy = true; const btn = $("genLit"); btn.disabled = true; $("genLit2").disabled = true;
   $("litStatus").textContent = "Gerando a foto acesa com IA… pode levar até 1 minuto."; setTip("Gerando a foto com o farol aceso…", 90000);
   try {
     const GW = 1024, GH = 1536, cw = Math.round(GH*PW/PH), x0 = Math.round((GW-cw)/2);
@@ -88,9 +88,10 @@ async function genLit(){
     editUntil = 0; playStart = performance.now();
   } catch (e) {
     $("litStatus").textContent = "Não deu para gerar: " + ((e && e.message) || "erro") ; setTip("Não deu para gerar a foto acesa.", 4000);
-  } finally { aiBusy = false; btn.disabled = false; }
+  } finally { aiBusy = false; btn.disabled = false; $("genLit2").disabled = false; }
 }
 $("genLit").addEventListener("click", () => { if (!needKey()) genLit(); });
+$("genLit2").addEventListener("click", () => { if (!needKey()) genLit(); });
 function applyAI(r){''')
 # lit kinds: uploaded photo (image space) vs AI result (plate space, tied to the framing)
 body = R(body, '  if (lit) paintPlate(lit, lctx);',
@@ -98,6 +99,9 @@ body = R(body, '  if (lit) paintPlate(lit, lctx);',
   if (lit && litKind === "plate" && frameKey() !== litFrameKey) { lit = null; $("noLit").hidden = true; $("litStatus").textContent = "O enquadramento mudou: toque em “Gerar foto acesa com IA” de novo."; }''')
 body = R(body, 'let lit = null;', 'let lit = null, litKind = "image";')
 body = R(body, '  lit = im; plateDirty = true; $("noLit").hidden = false;', '  lit = im; litKind = "image"; plateDirty = true; $("noLit").hidden = false;')
+
+# stage shortcut: 'Acender com IA' right under the preview
+body = R(body, '<button class="btn" id="replay">Simular desbloqueio</button>', '<button class="btn" id="replay">Simular desbloqueio</button>\n        <button class="btn main" id="genLit2">Acender com IA</button>')
 
 # ---------- 4. settings panel (test) ----------
 body = R(body, '      <p class="note">O exemplo é a foto do seu Civic. Nada é enviado para servidor: tudo roda no seu aparelho.</p>',
@@ -167,7 +171,7 @@ json.dump({"name":"Farol Alto","short_name":"Farol Alto","description":"Tela de 
            "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},
           open(os.path.join(OUT, 'manifest.webmanifest'), 'w'), ensure_ascii=False, indent=1)
 open(os.path.join(OUT, 'sw.js'), 'w').write('''/* Farol Alto service worker: app shell offline, always try the network first for the page so updates arrive */
-const C = "farolalto-v3";
+const C = "farolalto-v4";
 const SHELL = ["./", "index.html", "demo.jpg", "logo.png", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
