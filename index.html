@@ -47,6 +47,11 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+.howto{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.steps2{list-style:none;counter-reset:st;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps2 li{counter-increment:st;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:start}
+.steps2 li::before{content:counter(st);grid-row:span 2;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 14px Barlow,sans-serif;color:#06121e;background:linear-gradient(135deg,var(--acc2),var(--acc1))}
+.steps2 b{font-weight:700}.steps2 span{font-size:14px;color:var(--mute)}.steps2 i{font-style:normal;color:var(--ice2)}
 .models{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .mcard{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;border:1px solid var(--line);background:#0f1113;color:var(--ink);cursor:pointer;font:600 13px Barlow,sans-serif}
@@ -343,14 +348,28 @@ input[type=range]{accent-color:var(--acc1)}
         </div>
         <p id="status"></p>
         <video id="out" hidden controls playsinline muted loop></video>
-        <details open>
-          <summary>Como colocar no celular</summary>
-          <ol>
-            <li><b>iPhone (iOS 17 ou mais novo):</b> salve o vídeo, converta em Live Photo com um app como intoLive, e vá em Ajustes › Papel de Parede › Adicionar › Fotos › escolha a Live Photo. A animação roda quando você desbloqueia.</li>
-            <li><b>Samsung:</b> Galeria › abra o vídeo › ⋮ › Definir como papel de parede › Tela de bloqueio (vídeos de até 15 s).</li>
-            <li><b>Outros Android:</b> use um app de papel de parede em vídeo (live wallpaper) e escolha o arquivo.</li>
+        <div class="howto">
+          <h3 class="sub">Como colocar na tela de bloqueio</h3>
+          <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
+          <ol class="steps2" data-os="ios">
+            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>. Ele vai para o app Fotos.</span></li>
+            <li><b>Baixe o intoLive</b><span>App grátis na App Store (“intoLive – Live Wallpapers”). Ele transforma o vídeo em Live Photo.</span></li>
+            <li><b>Crie a Live Photo</b><span>No intoLive: <i>Novo Projeto</i> › escolha o vídeo do Farol Alto › em <i>Aparar</i> deixe os 3 segundos › <i>Done</i> › salvar como Live Photo.</span></li>
+            <li><b>Use como fundo</b><span>No app Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
+            <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
+            <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
           </ol>
-        </details>
+          <ol class="steps2" data-os="sam" hidden>
+            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na Galeria.</span></li>
+            <li><b>Defina como fundo</b><span>Galeria › abra o vídeo › ⋮ › <i>Definir como papel de parede</i> › <i>Tela de bloqueio</i>.</span></li>
+            <li><b>Pronto</b><span>O vídeo roda quando a tela acende (até 15 s).</span></li>
+          </ol>
+          <ol class="steps2" data-os="and" hidden>
+            <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na galeria.</span></li>
+            <li><b>Instale um app de papel de parede em vídeo</b><span>Na Play Store, procure “video live wallpaper”.</span></li>
+            <li><b>Escolha o vídeo</b><span>Abra o app, escolha o vídeo do Farol Alto e defina para a tela de bloqueio.</span></li>
+          </ol>
+        </div>
       </section>
       <section class="step" data-panel="salvar">
         <h2>Acesso à IA</h2>
@@ -1471,6 +1490,10 @@ function setTab(tab){
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
 { let t0 = "foto"; try { t0 = localStorage.getItem("fv_tab") || "foto"; } catch (e) {} setTab(t0); }
+$("osTab").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#osTab button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".steps2").forEach(o => { o.hidden = o.dataset.os !== b.dataset.v; }); });
+if (/Android/i.test(navigator.userAgent)) { const b = document.querySelector('#osTab [data-v="' + (/SM-|Samsung/i.test(navigator.userAgent) ? "sam" : "and") + '"]'); if (b) b.click(); }
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
 $("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; dirty = true; playStart = performance.now(); editUntil = 0; });
