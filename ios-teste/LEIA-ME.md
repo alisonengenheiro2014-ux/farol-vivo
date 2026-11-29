@@ -41,6 +41,13 @@ salva pelo app continua aceita como papel de parede. O que decide é o conteúdo
 | Foto principal no início (0,2 s, farol apagado) (K1) | falha | foto principal tem que ficar no fim |
 | **Farol apagado até 1,7 s, acende em ~0,4 s, foto principal acesa em 2,2 s (L1)** | **passa e o farol acende na tela** | **receita** |
 | Mesmo, acendendo em 0,25 s (L2) | falha | acendimento rápido demais é recusado |
+| L1 com vídeo **sem** as trilhas da câmera (M1, M3) | falha | **o vídeo precisa das trilhas** (live-photo-info etc.) |
+| L1 com foto **sem** metadados da câmera, só ContentIdentifier (M2) | passa | **a foto só precisa estar gravada deitada + Orientation 6** |
+
+**Receita final:** vídeo HEVC 1920×1440 gravado deitado (rotação 90°) com as trilhas de metadados
+de uma Live Photo da câmera (live-photo-info constante, still-image-time + transform identidade);
+foto JPEG 4032×3024 gravada deitada com Orientation 6 e o ContentIdentifier; farol apagado até 1,7 s,
+acendendo em ~0,4 s, foto principal acesa em 2,2 s; imagem 9:16 no centro com laterais desfocadas.
 
 Enquadramento: a tela corta as laterais da foto 3:4; a imagem 9:16 inteira vai no centro e as laterais
 são preenchidas com o próprio fundo desfocado (I1).
