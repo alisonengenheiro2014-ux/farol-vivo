@@ -48,6 +48,10 @@ input[type=file]{display:none}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
 .sm{display:none}
+.bpExpand{display:none;min-height:34px!important;padding:5px 14px!important;font-size:13px!important}
+.beamPanel.collapsed .joyWrap,.beamPanel.collapsed .bpOpts{display:none}
+.beamPanel.collapsed .bpExpand{display:inline-flex}
+button.joyLab{background:none;border:0;color:var(--ice);font:600 12px Barlow,sans-serif;padding:6px 8px;cursor:pointer}
 .beamPanel{display:flex;gap:14px;align-items:center;justify-content:center;width:100%;max-width:560px;padding:4px 0}
 .joyWrap{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 .joy{position:relative;width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#232830,#0f1113 70%);border:1px solid var(--line);touch-action:none;cursor:grab;outline:none}
@@ -61,7 +65,7 @@ input[type=file]{display:none}
 @media(max-width:760px){
 .joy{width:84px;height:84px}.joyKnob{width:32px;height:32px;margin:-16px 0 0 -16px}.joyLab{font-size:11px}
 .beamPanel{gap:10px;padding:0}.bpOpts{gap:4px}.seg.mini button{min-height:30px;padding:4px 9px;font-size:12.5px}
-.stage:has(#beamPanel:not([hidden])) .phone{height:min(36svh,360px)}
+.stage:has(#beamPanel:not([hidden]):not(.collapsed)) .phone{height:min(36svh,360px)}
 .stage .tools{gap:5px;flex-wrap:nowrap}
 .stage .tools .btn{min-height:36px;padding:6px 11px;font-size:13.5px;white-space:nowrap}
 #zOut,#zIn{min-width:36px!important;padding:4px 8px!important}
@@ -134,7 +138,8 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
         <button class="btn main" id="genLit2"><span class="lg">Acender com IA</span><span class="sm">✦ Acender IA</span></button>
       </div>
       <div class="beamPanel" id="beamPanel" hidden>
-        <div class="joyWrap"><div class="joy" id="joy" role="slider" aria-label="Direção e tamanho do facho" tabindex="0"><svg class="joyRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/></svg><div class="joyKnob" id="joyKnob"></div></div><span class="joyLab">Facho: arraste</span></div>
+        <button class="btn bpExpand" id="bpExpand">Ajustar facho ▾</button>
+        <div class="joyWrap"><div class="joy" id="joy" role="slider" aria-label="Direção e tamanho do facho" tabindex="0"><svg class="joyRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/></svg><div class="joyKnob" id="joyKnob"></div></div><button class="joyLab" id="bpToggle" aria-expanded="true">Recolher ▴</button></div>
         <div class="bpOpts">
           <div class="seg mini" id="bpBlink"><button data-v="0">Acende direto</button><button data-v="1">Piscar</button></div>
           <div class="seg mini" id="bpStyle"><button data-v="fog">Neblina</button><button data-v="beams">Fachos</button></div>
@@ -1227,6 +1232,12 @@ $("bpBlink").addEventListener("click", e => { const b = e.target.closest("button
 $("bpStyle").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(`#ground [data-v="${b.dataset.v}"]`).click(); bpSync(); joyUI(); });
 $("bpColor").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(`#color [data-v="${b.dataset.v}"]`).click(); bpSync(); });
 $("flicker").addEventListener("change", bpSync);
+let bpCollapsed = false;
+try { bpCollapsed = localStorage.getItem("fv_bp") === "1"; } catch (e) {}
+function bpApply(){ $("beamPanel").classList.toggle("collapsed", bpCollapsed); $("bpToggle").setAttribute("aria-expanded", String(!bpCollapsed)); if (!bpCollapsed) requestAnimationFrame(joyUI); }
+const bpSet = v => { bpCollapsed = v; try { localStorage.setItem("fv_bp", v ? "1" : "0"); } catch (e) {} bpApply(); };
+$("bpToggle").addEventListener("click", () => bpSet(true)); $("bpExpand").addEventListener("click", () => bpSet(false));
+bpApply();
 let bpWas = false;
 function bpShow(){ const on = S.lights.length > 0; if (on !== bpWas) { bpWas = on; $("beamPanel").hidden = !on; if (on) { bpSync(); requestAnimationFrame(joyUI); } } }
 let tipTimer = 0;
