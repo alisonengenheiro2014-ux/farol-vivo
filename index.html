@@ -167,7 +167,7 @@ input[type=range]{accent-color:var(--acc1)}
 @media(max-width:760px){
 .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .topbar{margin-bottom:8px}.tlogo{width:32px;height:32px}.ttxt h1{font-size:21px}
-.stage{background:linear-gradient(#07080a 85%,rgba(7,8,10,0))!important;box-shadow:none!important}
+.stage{background:#07080a!important;box-shadow:0 12px 18px -12px rgba(0,0,0,.9)!important}
 .tabs{position:fixed;left:10px;right:10px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;background:rgba(14,16,20,.86);box-shadow:0 10px 30px rgba(0,0,0,.6);padding:6px}
 .tabs button{flex-direction:column;gap:2px;font-size:11px;min-height:52px}
 .tabs svg{width:22px;height:22px}
@@ -300,9 +300,9 @@ input[type=range]{accent-color:var(--acc1)}
         <div class="row"><span>Clarear / escurecer</span><input type="range" id="dark" min="-0.5" max="0.7" step="0.01"><output id="darkO"></output></div>
         <div class="row"><span>Luz no chão</span><input type="range" id="fog" min="0" max="2" step="0.01"><output id="fogO"></output></div>
         <label class="lab">Estilo da luz</label>
-        <div class="seg" id="ground"><button data-v="fog">Neblina no chão (BMW)</button><button data-v="beams">Fachos (Audi)</button></div>
+        <div class="seg" id="ground"><button data-v="fog">Neblina no chão</button><button data-v="beams">Fachos</button></div>
         <label class="lab">Acender</label>
-        <div class="seg" id="ramp"><button data-v="snap">De uma vez</button><button data-v="soft">Suave</button><button data-v="seq">Sequencial (Audi)</button></div>
+        <div class="seg" id="ramp"><button data-v="snap">De uma vez</button><button data-v="soft">Suave</button><button data-v="seq">Sequencial</button></div>
         <div class="row" id="beamRow"><span>Direção dos fachos</span><input type="range" id="beamDir" min="-90" max="90" step="1"><output id="beamDirO"></output></div>
         <label class="lab" id="dirLab">Direção da luz no chão</label>
         <div class="seg" id="dir"><button data-v="left">Esquerda (original)</button><button data-v="center">Reta</button><button data-v="right">Direita</button></div>
@@ -412,7 +412,7 @@ const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t);
 function lerpKeys(k, t){ if (t<=k[0][0]) return k[0][1]; for (let i=1;i<k.length;i++) if (t<=k[i][0]) { const [a,va]=k[i-1],[b,vb]=k[i]; return va+(vb-va)*(t-a)/(b-a); } return k[k.length-1][1]; }
 const FLICK = [[0,0],[0.95,0],[0.98,1],[1.04,1],[1.07,0.08],[1.15,0.08],[1.18,0.9],[1.22,0.9],[1.25,0.3],[1.32,0.3],[1.55,1]];
 /* original: lights snap on in one frame at 0.96 s, the lit fog appears with them */
-/* Sequencial (Audi), measured on the Audi wallpaper: the LED signature lights first, segment by segment (~0.3 s),
+/* Sequencial, measured on the Audi wallpaper: the LED signature lights first, segment by segment (~0.3 s),
    then the beam is born short and grows to the ground (~0.7 s), then the light stays "alive" (smoke drifting, slight pulse). */
 const SEQ = {led0:0.85, led1:1.2, beam0:1.05, beam1:1.8};
 const seqLED = t => clamp((t - SEQ.led0)/(SEQ.led1 - SEQ.led0), 0, 1);
@@ -1214,7 +1214,7 @@ function applyAI(r){
   if (!angled && S.lights.length === 2) framed = autoFrame();
   if (!framed && box) framed = autoFrameBox(box);
   const issues = Array.isArray(r.issues) ? r.issues.map(String).slice(0, 3) : [];
-  $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (estilo fachos)" : "de frente (estilo neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
+  $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (fachos)" : "de frente (neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
   setTip("Pronto: faróis detectados. Arraste a foto com um dedo e use dois dedos para dar zoom.", 5000);
   S.beamLen = 1; quality(); editUntil = performance.now() + 1500; playStart = editUntil;
   bpSync(); requestAnimationFrame(joyUI);
