@@ -24,3 +24,26 @@ Com conta Apple grátis o app vale 7 dias; depois é só repetir o passo 4.
 ## Como testar
 Abra o Farol Teste › botão 1 › permita acesso ao Fotos › no Fotos, abra a Live Photo › Compartilhar ›
 Usar como Imagem de Fundo › confira o botão de Live Photo › **Adicionar**. Repita com o botão 2.
+
+## Resultados dos testes (29/11/2026, iPhone 18 Pro Max, iOS 27.3)
+Salvar por app (PHAssetCreationRequest .photo + .pairedVideo) **funciona**: uma Live Photo da câmera
+salva pelo app continua aceita como papel de parede. O que decide é o conteúdo dos arquivos:
+
+| Teste | Resultado | Conclusão |
+|---|---|---|
+| Foto da câmera + nosso vídeo (T2) | passa | o vídeo não era o problema |
+| Nossa foto JPG + vídeo da câmera (T3) | falha | a foto era o problema |
+| Foto JPG pequena/em pé, com ou sem metadados da câmera (F1, F2) | falha | metadados não bastam |
+| Foto 4032×3024 **gravada deitada + Orientation 6** (G1) | passa | **a foto tem que ser gravada como a câmera grava** |
+| Foto 3024×4032 gravada em pé (G2) | falha | |
+| Trilha live-photo-info da câmera sem mexer | passa, mas o carro **sacode** | a trilha traz o tremido da mão |
+| Trilha live-photo-info com todos os quadros iguais (J1/K3) | passa, sem sacudir | |
+| Foto principal no início (0,2 s, farol apagado) (K1) | falha | foto principal tem que ficar no fim |
+| **Farol apagado até 1,7 s, acende em ~0,4 s, foto principal acesa em 2,2 s (L1)** | **passa e o farol acende na tela** | **receita** |
+| Mesmo, acendendo em 0,25 s (L2) | falha | acendimento rápido demais é recusado |
+
+Enquadramento: a tela corta as laterais da foto 3:4; a imagem 9:16 inteira vai no centro e as laterais
+são preenchidas com o próprio fundo desfocado (I1).
+
+Ferramentas: `tools/livephoto_transplant.py` (monta o vídeo sobre um .MOV de Live Photo da câmera),
+`tools/livephoto_flatten_motion.py` (deixa a trilha live-photo-info constante).
