@@ -194,7 +194,7 @@ input[type=range]{accent-color:var(--acc1)}
         <div class="joyWrap"><div class="joy" id="joy" role="slider" aria-label="Direção e tamanho do facho" tabindex="0"><svg class="joyRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M50 8v8M50 84v8M8 50h8M84 50h8"/></svg><div class="joyKnob" id="joyKnob"></div></div><button class="joyLab" id="bpToggle" aria-expanded="true">Recolher ▴</button></div>
         <div class="bpOpts">
           <div class="seg mini" id="bpBlink"><button data-v="0">Direto</button><button data-v="seq">Sequencial</button><button data-v="1">Piscar</button></div>
-          <div class="seg mini" id="bpStyle"><button data-v="fog">Neblina</button><button data-v="beams">Fachos</button></div>
+          <div class="seg mini" id="bpStyle"><button data-v="fog">Fachos</button><button data-v="beams">Neblina</button></div>
           <div class="seg mini" id="bpColor"><button data-v="led">LED</button><button data-v="xenon">Xenon</button><button data-v="halo">Amarelado</button></div>
         </div>
       </div>
@@ -300,7 +300,7 @@ input[type=range]{accent-color:var(--acc1)}
         <div class="row"><span>Clarear / escurecer</span><input type="range" id="dark" min="-0.5" max="0.7" step="0.01"><output id="darkO"></output></div>
         <div class="row"><span>Luz no chão</span><input type="range" id="fog" min="0" max="2" step="0.01"><output id="fogO"></output></div>
         <label class="lab">Estilo da luz</label>
-        <div class="seg" id="ground"><button data-v="fog">Neblina no chão</button><button data-v="beams">Fachos</button></div>
+        <div class="seg" id="ground"><button data-v="fog">Fachos</button><button data-v="beams">Neblina</button></div>
         <label class="lab">Acender</label>
         <div class="seg" id="ramp"><button data-v="snap">De uma vez</button><button data-v="soft">Suave</button><button data-v="seq">Sequencial</button></div>
         <div class="row" id="beamRow"><span>Direção dos fachos</span><input type="range" id="beamDir" min="-90" max="90" step="1"><output id="beamDirO"></output></div>
@@ -1213,7 +1213,7 @@ function applyAI(r){
   if (!angled && S.lights.length === 2) framed = autoFrame();
   if (!framed && box) framed = autoFrameBox(box);
   const issues = Array.isArray(r.issues) ? r.issues.map(String).slice(0, 3) : [];
-  $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (fachos)" : "de frente (neblina)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
+  $("aiStatus").textContent = `IA: ${S.lights.length} farol(óis), tipo ${TYPE_NAME[r.headlight_type] || "comum"}${S.drl.length ? ", " + S.drl.length + " faixa(s) de LED" : ""}${S.proj.length ? ", " + S.proj.length + " projetor(es)" : ""}, carro ${angled ? "em ângulo (neblina)" : "de frente (fachos)"}.` + (issues.length ? " Obs.: " + issues.join(" ") : "");
   setTip("Pronto: faróis detectados. Arraste a foto com um dedo e use dois dedos para dar zoom.", 5000);
   S.beamLen = 1; quality(); editUntil = performance.now() + 1500; playStart = editUntil;
   bpSync(); requestAnimationFrame(joyUI);
