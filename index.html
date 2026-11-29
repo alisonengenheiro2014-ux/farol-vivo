@@ -47,6 +47,13 @@ input[type=file]{display:none}
 .check input{width:20px;height:20px;accent-color:var(--ice)}
 #status{margin:12px 0 0;font-size:15px;color:var(--ice)}
 #status:empty{display:none}
+.close{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.hint3{font-size:14px;color:var(--mute);margin:0 0 10px}
+.ba{margin-top:12px}
+.baBox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#000}
+.baBox canvas{display:block;width:100%;height:auto}
+.baTag{position:absolute;top:8px;font-size:12px;font-weight:700;background:rgba(11,12,14,.75);color:#fff;padding:3px 9px;border-radius:999px}
+.baTag.l{left:8px}.baTag.r{right:8px;color:var(--ice2)}
 h3.sub{font:800 18px/1.1 "Barlow Condensed",sans-serif;margin:16px 0 4px;color:var(--ice2)}
 pre.codes{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace;background:#0f1113;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0 0;color:#cfd3d8}
 pre.codes:empty{display:none}
@@ -147,6 +154,16 @@ details.mini{margin:12px 0 0;border-top:none;padding-top:0}details.mini summary{
           <p class="prompt" id="expPrompt">Expanda esta foto para o formato vertical 9:16, completando o cenário de forma natural em cima, embaixo e nas laterais (céu, neblina, estrada). Não mude nada no carro. O carro deve ficar centralizado, ocupando cerca de 70% da largura, com os faróis a cerca de 60% da altura da imagem e bastante céu livre acima dele.</p>
           <button class="btn" id="copyExp">Copiar pedido</button>
         </details>
+        <div class="close">
+          <label class="lab">Foto do farol de perto (opcional)</label>
+          <p class="hint3">Deixa o LED do seu farol desenhado do jeito certo e mostra o antes e depois. Tire de perto, farol apagado, com o farol inteiro aparecendo.</p>
+          <div class="tools" style="justify-content:flex-start"><label class="btn" for="closeFile">Foto do farol</label><input type="file" id="closeFile" accept="image/*"><button class="btn" id="noClose" hidden>Remover</button></div>
+          <div class="ba" id="ba" hidden>
+            <div class="baBox"><canvas id="baCv"></canvas><span class="baTag l">Antes</span><span class="baTag r">Depois</span></div>
+            <input type="range" id="baPos" min="0" max="100" value="50" aria-label="Antes e depois">
+          </div>
+          <p class="hint2" id="closeState"></p>
+        </div>
         <div class="qa" id="qa" aria-live="polite"></div>
       </section>
 
@@ -803,7 +820,7 @@ function seg(id, key, after){
   sync(); return sync;
 }
 const syncMode = seg("mode", "mode", () => { $("hint").textContent = S.mode === "lights" ? "Toque no meio de cada farol. Arraste para ajustar." : "Arraste com um dedo para mover a foto; use dois dedos (pinça) para dar zoom."; });
-seg("color", "color", () => { dirty = true; });
+seg("color", "color", () => { dirty = true; baOn = null; drawBA(); });
 let nightRaf = 0;
 $("nightAmt").addEventListener("input", () => { $("nightNote").textContent = ""; cancelAnimationFrame(nightRaf); nightRaf = requestAnimationFrame(() => { buildNight(); plateDirty = true; }); });
 const syncGround = seg("ground", "ground", groundUI); const syncRamp = seg("ramp", "ramp", () => { playStart = performance.now(); editUntil = 0; });
@@ -856,7 +873,7 @@ function setAccount(a){
 }
 function needKey(){ if (aiReady()) return false; setTip(apiBase() ? "Para usar a IA, digite seu código de acesso em “Acesso à IA”, no fim da página." : "O servidor da IA ainda não está no ar. Para testar agora, abra “Modo desenvolvedor” em “Acesso à IA” e cole a chave da OpenAI.", 7000); const k = document.getElementById(apiBase() ? "aiCode" : "aiKey"); if (!apiBase()) k.closest("details").open = true; k.scrollIntoView({behavior:"smooth", block:"center"}); setTimeout(() => k.focus(), 500); return true; }
 function refreshAIUI(){ sampleFn = aiReady() ? true : null; $("detect").hidden = false; $("genLit").hidden = false; $("aiKeyState").textContent = serverMode() ? (account ? `Conectado: plano ${account.planName}, créditos de IA: ${account.credits}.` : "Código salvo. Conectando ao servidor…") : AI.key ? "Modo desenvolvedor: usando a chave própria da OpenAI." : AI.code && !apiBase() ? "Código salvo, mas o servidor ainda não foi configurado." : "Servidor da IA ainda não configurado. Para testar já, use o Modo desenvolvedor."; }
-async function openaiJSON(prompt, blob){
+async function openaiJSON(prompt, blob, closeBlob){
   const url = await blobToDataURL(blob);
   if (serverMode()) return (await api("/api/detect", {image: url})).result;
   const resp = await fetch("https://api.openai.com/v1/chat/completions", {method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + AI.key},
@@ -890,7 +907,8 @@ async function detectAI(){
   setTip("Analisando a foto: procurando os faróis e o ângulo do carro…", 60000);
   try {
     const blob = await new Promise(res => work.toBlob(res, "image/jpeg", 0.9));
-    const r = await openaiJSON(AI_PROMPT, blob);
+    const closeBlob = closeImg ? await closeToBlob() : null;
+    const r = await openaiJSON(closeBlob ? AI_PROMPT + CLOSE_PROMPT : AI_PROMPT, blob, closeBlob);
     if (applyAI(r) === false) return false;
   } catch (e) {
     const msg = ({bad_code:"Código de acesso inválido. Confira em “Acesso à IA”.", bad_key:"Chave da OpenAI recusada. Confira no modo desenvolvedor.", rate_limited:"Limite ou saldo da OpenAI atingido. Tente mais tarde ou marque na mão.", invalid_json:"A IA não respondeu direito. Toque em “Detectar faróis com IA” de novo."}[e && e.code] || "Não deu para analisar agora (" + ((e && e.message) || "erro") + "). Marque os faróis tocando neles.");
@@ -972,6 +990,7 @@ function applyAI(r){
     polys.forEach(pl => { if (!Array.isArray(pl)) return; const q = pl.map(pt).filter(Boolean).slice(0, 24); if (q.length >= 2) S.drl.push(q); });
     (Array.isArray(h.projectors) ? h.projectors : []).slice(0, 4).forEach(p => { const q = pt([p && p.x, p && p.y]); if (q) S.proj.push({x:q.x, y:q.y, r:clamp(Number(p.r) || 0.01, 0.002, 0.08)*iw}); });
   });
+  applyClose(r.closeup);
   const cb = r.car_box; S.carW = cb ? Math.max(0, (Number(cb.x1) - Number(cb.x0)) || 0)*iw : 0;
   const mw = hl.reduce((s,h)=>s+h.w,0)/hl.length, mh = hl.reduce((s,h)=>s+h.h*ih/iw,0)/hl.length;
   S.w = clamp(mw/2*1.1, 0.02, 0.25); S.aspect = clamp(mh/mw*1.25, 0.2, 1);
@@ -1033,6 +1052,78 @@ $("keepLogo").addEventListener("change", e => { S.keepLogo = e.target.checked; p
 
 $("zIn").addEventListener("click", () => { zoomAround(1.12, {x:PW/2, y:PH*0.55}); hold(); quality(); });
 $("zOut").addEventListener("click", () => { zoomAround(1/1.12, {x:PW/2, y:PH*0.55}); hold(); quality(); });
+/* ---------- close-up of the headlight: better LED tracing + before/after showcase ---------- */
+let closeImg = null, closeTr = null;
+const CLOSE_PROMPT = `
+
+A SECOND image is attached: a close-up of one of this same car's front headlights, switched off. Use it to understand exactly how this headlight's LEDs are laid out (light-guide strips, rings, projector lenses) and trace them precisely, with the same layout, on each headlight in the FIRST image (mirror the layout for the headlight on the other side). Also add to the JSON:
+ "closeup": {"drl": [[[x,y],...]], "projectors": [{"x":0.5,"y":0.5,"r":0.03}]}
+with the LED light guides and projector lenses traced on the SECOND image (coordinates normalised to the second image; r as a fraction of its width). Trace every visible LED strip as its own polyline of 4 to 20 points following its exact curve.`;
+function closeToBlob(){
+  const m = Math.min(1, 1400/Math.max(closeImg.naturalWidth, closeImg.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(closeImg.naturalWidth*m); c.height = Math.round(closeImg.naturalHeight*m); c.getContext("2d").drawImage(closeImg, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+}
+function applyClose(cu){
+  closeTr = null;
+  if (!closeImg || !cu) { drawBA(); return; }
+  const iw = closeImg.naturalWidth, ih = closeImg.naturalHeight, num = v => Number.isFinite(+v) ? +v : null;
+  const pt = q => Array.isArray(q) && num(q[0]) != null && num(q[1]) != null ? {x:clamp(+q[0],0,1)*iw, y:clamp(+q[1],0,1)*ih} : null;
+  let polys = Array.isArray(cu.drl) ? cu.drl : []; if (polys.length && pt(polys[0])) polys = [polys];
+  const drl = polys.map(pl => Array.isArray(pl) ? pl.map(pt).filter(Boolean).slice(0, 30) : []).filter(q => q.length >= 2);
+  const proj = (Array.isArray(cu.projectors) ? cu.projectors : []).slice(0, 6).map(p => { const q = pt([p && p.x, p && p.y]); return q ? {x:q.x, y:q.y, r:clamp(Number(p.r) || 0.03, 0.005, 0.2)*iw} : null; }).filter(Boolean);
+  closeTr = (drl.length || proj.length) ? {drl, proj} : null;
+  $("closeState").textContent = closeTr ? `Farol de perto: ${drl.length} faixa(s) de LED e ${proj.length} projetor(es) identificados.` : "Não consegui identificar os LEDs na foto de perto. Tente uma foto mais nítida, com o farol inteiro.";
+  drawBA();
+}
+/* "after": same close-up at night with the LEDs on */
+let baOn = null, baOff = null;
+function renderCloseLit(){
+  /* frame the showcase on the headlight: traced LEDs + margin, 4:3 */
+  const iw = closeImg.naturalWidth, ih = closeImg.naturalHeight;
+  const ps = closeTr.drl.flat().concat(closeTr.proj.map(p => ({x:p.x, y:p.y})));
+  let x0 = Math.min(...ps.map(p => p.x)), x1 = Math.max(...ps.map(p => p.x)), y0 = Math.min(...ps.map(p => p.y)), y1 = Math.max(...ps.map(p => p.y));
+  let cw = Math.max(x1 - x0, iw*0.2)*2.2, ch = cw*3/4;
+  if (ch < (y1 - y0)*2) { ch = (y1 - y0)*2; cw = ch*4/3; }
+  cw = Math.min(cw, iw); ch = Math.min(ch, ih);
+  const sx = clamp((x0 + x1)/2 - cw/2, 0, iw - cw), sy = clamp((y0 + y1)/2 - ch/2, 0, ih - ch);
+  const W = Math.round(Math.min(1200, cw*2)), H = Math.round(W*ch/cw), k = W/cw;
+  const draw = g2 => g2.drawImage(closeImg, sx, sy, cw, ch, 0, 0, W, H);
+  baOff = document.createElement("canvas"); baOff.width = W; baOff.height = H; draw(baOff.getContext("2d"));
+  baOn = document.createElement("canvas"); baOn.width = W; baOn.height = H; const g = baOn.getContext("2d");
+  draw(g); g.translate(-sx*k, -sy*k);
+  /* night grade */
+  g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(70,78,98)"; g.fillRect(sx*k, sy*k, W, H);
+  g.globalCompositeOperation = "source-over";
+  const tint = TINT[S.color].join(","), lw = Math.max(2, W*0.009);
+  g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineJoin = "round";
+  const path = poly => { g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(p.x*k, p.y*k) : g.moveTo(p.x*k, p.y*k)); };
+  for (const [blur, w, col] of [[lw*9, lw*3, `rgba(${tint},0.35)`], [lw*4, lw*1.6, `rgba(${tint},0.6)`], [lw*1.5, lw*0.9, "rgba(255,255,255,0.95)"], [0, lw*0.45, "rgba(255,255,255,1)"]]) {
+    g.shadowColor = `rgba(${tint},1)`; g.shadowBlur = blur; g.strokeStyle = col; g.lineWidth = w;
+    for (const poly of closeTr.drl) { path(poly); g.stroke(); }
+  }
+  g.shadowBlur = 0;
+  for (const p of closeTr.proj) {
+    const r = p.r*k;
+    for (const [rr, a] of [[r*2.4, 0.18], [r*1.4, 0.5], [r*0.8, 1]]) {
+      const gr = g.createRadialGradient(p.x*k, p.y*k, 0, p.x*k, p.y*k, rr);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.5, `rgba(${tint},${a*0.6})`); gr.addColorStop(1, `rgba(${tint},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(p.x*k, p.y*k, rr, 0, Math.PI*2); g.fill();
+    }
+  }
+  g.globalCompositeOperation = "source-over";
+}
+function drawBA(){
+  const box = $("ba"); if (!closeImg || !closeTr) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!baOn) renderCloseLit();
+  const cv2 = $("baCv"); cv2.width = baOn.width; cv2.height = baOn.height;
+  const g = cv2.getContext("2d"), x = Math.round(baOn.width*$("baPos").value/100);
+  g.drawImage(baOff, 0, 0);
+  g.save(); g.beginPath(); g.rect(x, 0, baOn.width - x, baOn.height); g.clip(); g.drawImage(baOn, 0, 0); g.restore();
+  g.fillStyle = "#fff"; g.fillRect(x - Math.max(1, baOn.width*0.003), 0, Math.max(2, baOn.width*0.006), baOn.height);
+}
+$("baPos").addEventListener("input", drawBA);
 let tipTimer = 0;
 function setTip(msg, ms){ const t = $("tip"); clearTimeout(tipTimer); t.textContent = msg; t.hidden = !msg; if (msg) tipTimer = setTimeout(() => { t.hidden = true; }, ms || 3000); }
 $("flicker").checked = S.flicker; $("flicker").addEventListener("change", e => { S.flicker = e.target.checked; playStart = performance.now(); editUntil = 0; });
@@ -1055,6 +1146,9 @@ loadFile($("file"), im => { img = im; S.drl = []; S.proj = []; S.carW = 0; lit =
   $("fit").click(); S.heading = null; S.view = "frontal"; lastBox = null;
   if (sampleFn) detectAI(); else setTip("Toque no centro do primeiro farol (1 de 2).", 60000); });
 loadFile($("logo"), im => { logo = im; $("noLogo").hidden = false; hold(); });
+loadFile($("closeFile"), im => { closeImg = im; closeTr = null; baOn = null; $("noClose").hidden = false; $("ba").hidden = true;
+  $("closeState").textContent = "Foto do farol carregada. Toque em “Acender com IA” para a IA ler o farol."; });
+$("noClose").addEventListener("click", () => { closeImg = null; closeTr = null; baOn = null; $("noClose").hidden = true; $("ba").hidden = true; $("closeState").textContent = ""; });
 loadFile($("litFile"), im => {
   lit = im; litKind = "image"; plateDirty = true; $("noLit").hidden = false;
   const a = im.naturalWidth/im.naturalHeight, b = img.naturalWidth/img.naturalHeight;

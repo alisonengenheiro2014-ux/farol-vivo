@@ -31,10 +31,10 @@ R('function aiReady(){ return serverMode() || !!AI.key; }',
 window.claude?.use?.("sample").then(s => { if (!s) return; s.limits().then(l => { if (l && l.images) { claudeSample = s; refreshAIUI(); } }).catch(() => {}); }).catch(() => {});
 const claudeMode = () => !!claudeSample && !serverMode() && !AI.key;
 function aiReady(){ return claudeMode() || serverMode() || !!AI.key; }''')
-R('''async function openaiJSON(prompt, blob){
+R('''async function openaiJSON(prompt, blob, closeBlob){
   const url = await blobToDataURL(blob);''',
-  '''async function openaiJSON(prompt, blob){
-  if (claudeMode()) return await claudeSample.json(prompt, {images: [blob]});
+  '''async function openaiJSON(prompt, blob, closeBlob){
+  if (claudeMode()) return await claudeSample.json(prompt, {images: closeBlob ? [blob, closeBlob] : [blob]});
   const url = await blobToDataURL(blob);''')
 R('$("aiKeyState").textContent = serverMode() ?',
   '$("aiKeyState").textContent = claudeMode() ? "IA pela sua conta do Claude (sem chave): detecta os faróis e acende." : serverMode() ?')
