@@ -1435,6 +1435,7 @@ proUI();
 /* ---------- example cars: a real "off" photo + a real "on" photo of the same shot ---------- */
 const MODELS = [
   {id:"bmw-m4", name:"BMW M4", off:"modelos/bmw-m4-off.jpg", on:"modelos/bmw-m4-on.jpg", thumb:"modelos/bmw-m4-thumb.jpg", brand:"BMW", text:""},
+  {id:"audi-estudio", name:"Audi Estúdio", off:"modelos/audi-estudio-off.jpg", on:"modelos/audi-estudio-on.jpg", thumb:"modelos/audi-estudio-thumb.jpg", brand:"Audi", text:"", flicker:true},
 ];
 (function buildModels(){
   const box = $("mgrid");
@@ -1450,8 +1451,8 @@ async function useModel(m){
   try {
     const [off, on] = await Promise.all([loadImg(m.off), loadImg(m.on)]);
     img = off; S.drl = []; S.proj = []; S.lens = []; S.carW = 0; prepImage();
-    Object.assign(S, {zoom:1, panX:0, panY:0, lights:[], nightAmt:0, dark:0, ramp:"snap", flicker:false});
-    ["zoom","nightAmt","dark"].forEach(setCtl); $("flicker").checked = false; syncRamp();
+    Object.assign(S, {zoom:1, panX:0, panY:0, lights:[], nightAmt:0, dark:0, ramp:"snap", flicker:!!m.flicker});
+    ["zoom","nightAmt","dark"].forEach(setCtl); $("flicker").checked = S.flicker; syncRamp();
     lit = on; litKind = "image"; $("noLit").hidden = false; $("litStatus").textContent = "Carro de exemplo com o farol aceso real.";
     if (m.brand) { S.brand = m.brand; brandSync(); }
     needAuto = false; lastBox = null; plateDirty = true; dirty = true; quality();
