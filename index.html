@@ -743,8 +743,9 @@ function base(){
   const iw = img.naturalWidth || 9, ih = img.naturalHeight || 16, s = Math.max(PW/iw, PH/ih)*S.zoom;
   return {s, ox:PW/2 - iw*s/2 + S.panX*PW, oy:PH/2 - ih*s/2 + S.panY*PH, iw, ih};
 }
+let zoomLock = null;   /* set while exporting the two Live Photo frames: same framing, only the lights change */
 function xform(W, H, t){
-  const b = base(), k = W/PW, z = 1 + 0.05*easeIO(t/DUR), cx = W/2, cy = H*0.55;
+  const b = base(), k = W/PW, z = 1 + 0.05*easeIO((zoomLock ?? t)/DUR), cx = W/2, cy = H*0.55;
   return {s:b.s*k*z, ox:cx+(b.ox*k-cx)*z, oy:cy+(b.oy*k-cy)*z, iw:b.iw, ih:b.ih, z, cx, cy};
 }
 /* plate = photo placed on the 9:16 frame, with empty borders filled by stretched, blurred edges */
@@ -1598,8 +1599,22 @@ async function shareFiles(files, label){
   for (const f of files) await save(f.name, f);
   return true;
 }
+/* Inside the Farol Alto iPhone app (native shell): the app builds the Live Photo itself
+   (recipe tested on iOS 27, see ios-teste/LEIA-ME.md). The page only hands over two frames:
+   the car with the headlights off and on, 1080x1920. */
+const nativeLP = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.livePhoto;
+if (nativeLP) { $("live").hidden = false; $("live").textContent = "Salvar papel de parede animado (iPhone)"; }
+window.farolNativeResult = (ok, msg) => { status(msg); $("live").disabled = false; };
 $("live").addEventListener("click", async () => {
   if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
+  if (nativeLP) {
+    $("live").disabled = true; status("Criando o papel de parede animado…");
+    const frame = t => { const c = document.createElement("canvas"); c.width = 1080; c.height = 1920; render(c.getContext("2d"), 1080, 1920, t, false, t); return c.toDataURL("image/jpeg", 0.93); };
+    zoomLock = DUR; let off, on;
+    try { off = frame(0); on = frame(DUR); } finally { zoomLock = null; }
+    nativeLP.postMessage({off, on});
+    return;
+  }
   if (!window.LivePhotoMaker) { status("Live Photo indisponível neste navegador. Use “Gerar vídeo” e o plano B."); return; }
   const btn = $("live"); btn.disabled = true;
   try {

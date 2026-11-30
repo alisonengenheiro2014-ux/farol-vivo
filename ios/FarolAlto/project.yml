@@ -1,0 +1,36 @@
+name: FarolAlto
+options:
+  bundleIdPrefix: br.com.garagemde0a100
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  FarolAlto:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+        buildPhase: resources
+      - path: Web            # copied from the repository root by the workflow (the same files as the site)
+        type: folder
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Farol Alto
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        NSPhotoLibraryAddUsageDescription: Para salvar o papel de parede animado no seu app Fotos.
+        NSPhotoLibraryUsageDescription: Para escolher a foto do seu carro.
+        NSCameraUsageDescription: Para tirar a foto do seu carro.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: br.com.garagemde0a100.farolalto
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""

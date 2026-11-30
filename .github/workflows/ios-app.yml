@@ -1,0 +1,57 @@
+name: App Farol Alto (iPhone)
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "index.html", "vendor/**", "modelos/**", ".github/workflows/ios-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copiar o site para dentro do app
+        run: |
+          W=ios/FarolAlto/Web
+          rm -rf "$W" && mkdir -p "$W"
+          cp index.html manifest.webmanifest demo.jpg logo.png icon-192.png icon-512.png apple-touch-icon.png "$W"/
+          cp -R modelos vendor "$W"/
+
+      - name: Gerar projeto Xcode
+        working-directory: ios/FarolAlto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Compilar (sem assinatura; o Sideloadly assina no PC)
+        working-directory: ios/FarolAlto
+        run: |
+          xcodebuild -project FarolAlto.xcodeproj -target FarolAlto \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/FarolAlto.app Payload/
+          zip -qr FarolAlto.ipa Payload
+          ls -la FarolAlto.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FarolAlto-ipa
+          path: ios/FarolAlto/FarolAlto.ipa
+
+      - name: Publicar para download (Releases › farol-alto-ios)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete farol-alto-ios -y --cleanup-tag || true
+          gh release create farol-alto-ios ios/FarolAlto/FarolAlto.ipa \
+            --title "Farol Alto para iPhone (teste)" \
+            --notes "Baixe FarolAlto.ipa no PC e instale no iPhone com o Sideloadly, igual ao Farol Teste." \
+            --prerelease
