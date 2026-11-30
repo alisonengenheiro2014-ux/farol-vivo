@@ -54,3 +54,10 @@ são preenchidas com o próprio fundo desfocado (I1).
 
 Ferramentas: `tools/livephoto_transplant.py` (monta o vídeo sobre um .MOV de Live Photo da câmera),
 `tools/livephoto_flatten_motion.py` (deixa a trilha live-photo-info constante).
+
+## Lapidação do tempo (30/11/2026)
+- O iPhone mostra só um trecho curto que **termina na foto principal**: mover farol e foto juntos não muda nada (R0/R2/R4, S1/S2).
+- Molde antigo (73 quadros da câmera) tem "buracos" no final: empurrar o farol para lá deixa o acendimento espremido (P12/P13/Q2).
+- **Liga-de-uma-vez ("clique") é melhor que acendimento gradual**; a curva do Audi com fade real (S4/S5) foi a pior.
+- **Padrão atual = P10**: farol apagado, liga de uma vez ~0,37 s antes da foto principal; foto principal com o farol aceso.
+  No molde uniforme (`tools/livephoto_build.py`) equivale ao R0: 79 quadros a 30/s, liga no quadro ~68, foto principal no quadro 74.
