@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UniformTypeIdentifiers
 
 /* Farol Alto for iPhone: the web app (same files as the site) inside a WKWebView,
    plus a native bridge that turns two frames (headlights off / on) into a Live Photo
@@ -36,10 +37,13 @@ struct WebAppView: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
-final class Bridge: NSObject, WKScriptMessageHandler {
+final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
     weak var webView: WKWebView?
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "livePhoto", let body = message.body as? [String: Any], body["pick"] as? Bool == true {
+            presentPicker(); return
+        }
         guard message.name == "livePhoto",
               let body = message.body as? [String: Any],
               let off = Bridge.image(fromDataURL: body["off"] as? String),
@@ -58,6 +62,19 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    // MARK: "Juntar foto + vídeo dos Arquivos": save a ready-made pair as one Live Photo, untouched
+
+    private func presentPicker() {
+        DispatchQueue.main.async {
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image, .movie, .quickTimeMovie, .mpeg4Movie], asCopy: true)
+            picker.allowsMultipleSelection = true
+            picker.delegate = self
+            var top = self.webView?.window?.rootViewController
+            while let next = top?.presentedViewController { top = next }
+            top?.present(picker, animated: true)
+        }
+    }
+
     private func reply(_ ok: Bool, _ text: String) {
         let js = "window.farolNativeResult && window.farolNativeResult(\(ok), \(Bridge.jsString(text)))"
         DispatchQueue.main.async { self.webView?.evaluateJavaScript(js, completionHandler: nil) }
@@ -68,6 +85,24 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         guard let data = Data(base64Encoded: String(s[s.index(after: comma)...])),
               let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        let videos = urls.filter { ["mov", "mp4", "m4v"].contains($0.pathExtension.lowercased()) }
+        let photos = urls.filter { !videos.contains($0) }
+        guard let photo = photos.first, let video = videos.first else {
+            reply(false, "Escolha 2 arquivos juntos: a foto (JPG/HEIC) e o vídeo (MOV)."); return
+        }
+        LivePhotoMaker.savePair(photo: photo, video: video) { result in
+            switch result {
+            case .success: self.reply(true, "Pronto! A Live Photo está no app Fotos.")
+            case .failure(let e): self.reply(false, "Não deu para juntar: \(e.localizedDescription)")
+            }
+        }
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        reply(false, "Cancelado.")
     }
 
     static func jsString(_ s: String) -> String {

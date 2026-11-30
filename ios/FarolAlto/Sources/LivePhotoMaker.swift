@@ -41,24 +41,30 @@ enum LivePhotoMaker {
             }
             try MovMux.build(template: molde, ours: raw, out: movie, id: id, keyFrame: keyFrame)
             try writePhoto(onP, id: id, to: photo)
-
-            PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-                guard status == .authorized || status == .limited else {
-                    done(.failure(Failure.step("Sem permissão para salvar no Fotos (Ajustes › Privacidade › Fotos)."))); return
-                }
-                PHPhotoLibrary.shared().performChanges({
-                    let req = PHAssetCreationRequest.forAsset()
-                    let opt = PHAssetResourceCreationOptions()
-                    opt.shouldMoveFile = false
-                    req.addResource(with: .photo, fileURL: photo, options: opt)
-                    req.addResource(with: .pairedVideo, fileURL: movie, options: opt)
-                }) { ok, err in
-                    try? FileManager.default.removeItem(at: tmp)
-                    if ok { done(.success(())) } else { done(.failure(err ?? Failure.step("O Fotos recusou o arquivo."))) }
-                }
+            savePair(photo: photo, video: movie) { result in
+                try? FileManager.default.removeItem(at: tmp)
+                done(result)
             }
         } catch {
             done(.failure(error))
+        }
+    }
+
+    /// saves a photo + paired video into Photos as one Live Photo, files untouched
+    static func savePair(photo: URL, video: URL, done: @escaping (Result<Void, Error>) -> Void) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                done(.failure(Failure.step("Sem permissão para salvar no Fotos (Ajustes › Privacidade › Fotos)."))); return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                let req = PHAssetCreationRequest.forAsset()
+                let opt = PHAssetResourceCreationOptions()
+                opt.shouldMoveFile = false
+                req.addResource(with: .photo, fileURL: photo, options: opt)
+                req.addResource(with: .pairedVideo, fileURL: video, options: opt)
+            }) { ok, err in
+                if ok { done(.success(())) } else { done(.failure(err ?? Failure.step("O Fotos recusou o arquivo."))) }
+            }
         }
     }
 
