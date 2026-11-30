@@ -345,7 +345,6 @@ input[type=range]{accent-color:var(--acc1)}
         <div class="tools" style="justify-content:flex-start">
           <button class="btn main" id="live" hidden><!-- volta no app nativo de iPhone -->Salvar como Live Photo (iPhone)</button>
           <button class="btn main" id="exp">Gerar vídeo</button>
-          <button class="btn main" id="expIos">Vídeo curto p/ iPhone (1,5 s)</button>
           <button class="btn" id="png">Salvar imagem acesa</button>
         </div>
         <p id="status"></p>
@@ -353,12 +352,10 @@ input[type=range]{accent-color:var(--acc1)}
         <div class="howto">
           <h3 class="sub">Como colocar na tela de bloqueio</h3>
           <div class="seg" id="osTab"><button data-v="ios" aria-pressed="true">iPhone</button><button data-v="sam" aria-pressed="false">Samsung</button><button data-v="and" aria-pressed="false">Outros Android</button></div>
-          <ol class="steps2" data-os="ios">
-            <li><b>Salve o vídeo</b><span>Toque em “Vídeo curto p/ iPhone (1,5 s)” e escolha <i>Salvar vídeo</i>. Vídeo mais longo costuma dar “Movimento indisponível”. Ele vai para o app Fotos.</span></li>
-            <li><b>Transforme em Live Photo</b><span>No app grátis <i>intoLive</i> (App Store): <i>Novo Projeto</i> › escolha o vídeo › <i>Done</i> › salvar como Live Photo. Não aplique filtros. No Fotos, em <i>Editar</i>, deixe a foto-chave com o farol já aceso.</span></li>
-            <li><b>Use como fundo</b><span>No Fotos, abra a Live Photo › Compartilhar › <i>Imagem de Fundo</i>.</span></li>
-            <li><b>Confirme</b><span>Ajuste se quiser, toque em <i>Adicionar</i> › <i>Definir como par de imagens de fundo</i>.</span></li>
-            <li><b>Pronto</b><span>Bloqueie e desbloqueie: o farol acende. Precisa de iOS 17 ou mais novo; no Modo de Pouca Energia a animação não roda.</span></li>
+          <ol class="steps2" data-os="ios" id="iosSteps">
+            <li><b>Papel de parede com o farol aceso</b><span>Toque em “Salvar imagem acesa” › <i>Salvar imagem</i>. No Fotos: Compartilhar › <i>Usar como Imagem de Fundo</i>.</span></li>
+            <li><b>Vídeo para Reels, Status e TikTok</b><span>Toque em “Gerar vídeo” e escolha <i>Salvar vídeo</i>.</span></li>
+            <li><b>Farol acendendo na tela de bloqueio</b><span>No iPhone isso só é possível pelo <b>app Farol Alto</b> (em breve na App Store): o iPhone não aceita Live Photo baixada pelo navegador.</span></li>
           </ol>
           <ol class="steps2" data-os="sam" hidden>
             <li><b>Salve o vídeo</b><span>Toque em “Gerar vídeo” e salve na Galeria.</span></li>
@@ -1603,7 +1600,14 @@ async function shareFiles(files, label){
    (recipe tested on iOS 27, see ios-teste/LEIA-ME.md). The page only hands over two frames:
    the car with the headlights off and on, 1080x1920. */
 const nativeLP = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.livePhoto;
-if (nativeLP) { $("live").hidden = false; $("live").textContent = "Salvar papel de parede animado (iPhone)"; }
+if (nativeLP) {
+  $("live").hidden = false; $("live").textContent = "Salvar papel de parede animado (iPhone)";
+  $("iosSteps").innerHTML = `
+    <li><b>Salve o papel de parede</b><span>Toque em “Salvar papel de parede animado (iPhone)” e permita o acesso ao Fotos. Ele vai para o Fotos como uma Live Photo.</span></li>
+    <li><b>Use como fundo</b><span>No Fotos, abra a Live Photo nova › Compartilhar › <i>Usar como Imagem de Fundo</i>.</span></li>
+    <li><b>Confirme</b><span>Veja se o botão de Live Photo (canto inferior esquerdo) não está riscado e toque em <i>Adicionar</i>.</span></li>
+    <li><b>Pronto</b><span>Bloqueie e acenda a tela: o farol acende. Com o Modo de Pouca Energia ligado a animação não roda.</span></li>`;
+}
 window.farolNativeResult = (ok, msg) => { status(msg); $("live").disabled = false; };
 $("live").addEventListener("click", async () => {
   if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
@@ -1639,7 +1643,6 @@ function pickMime(){
   return [["video/mp4;codecs=avc1.640028","mp4"],["video/mp4","mp4"],["video/webm;codecs=vp9","webm"],["video/webm","webm"]].find(([m]) => MediaRecorder.isTypeSupported(m)) || null;
 }
 $("exp").addEventListener("click", () => exportVideo(false));
-$("expIos").addEventListener("click", () => exportVideo(true));
 async function exportVideo(short){
   if (!canExport()) { status("Acenda o farol primeiro (Acender IA ou toque nos faróis)."); return; }
   const LEN = short ? IOS_LEN : EXPORT_LEN, SPEED = short ? DUR/IOS_ON : 1, fname = short ? "farol-alto-iphone" : "farol-alto";
